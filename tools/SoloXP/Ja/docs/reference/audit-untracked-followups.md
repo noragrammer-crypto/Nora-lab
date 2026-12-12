@@ -15,6 +15,11 @@ PR本文・作業ログ・Auditor結果に明記された「スコープ外」�
 手動で回収Issue #3916 を起票し直す必要が生じた事故がある。本スクリプトはこの再発を防ぐための
 一次選別を行う。
 
+英語の作業ログ・PR本文でも同じゲートが働くよう、英語の対象表現（`out of scope`・`not implemented`・
+`not handled`/`not supported`/`not addressed`・`future work`・`separate task`・`follow-up`）も、
+単語境界付き・大文字小文字を区別せずに検出する（公開版の英語 `xp_Auditor` 手順2.6 が挙げる語と一致させる。
+Nora-lab PR #26 Codexレビュー指摘）。
+
 ## 使用例
 
 ```bash
@@ -36,13 +41,13 @@ AUDIT_SELF_ISSUE=3917 node SoloXP/scripts/audit-untracked-followups.js <file>
 
 ## 判定ロジック
 
-対象表現（`KEYWORDS`）を含む行のみを抽出し（本文全体からの一般論の拾い上げは行わない）、行ごとに
+対象表現（日本語の `KEYWORDS` または英語の `EN_KEYWORD_RES`）を含む行のみを抽出し（本文全体からの一般論の拾い上げは行わない）、行ごとに
 以下の優先順で判定する：
 
 | 条件 | 判定 |
 |---|---|
 | 行内に `selfIssueNumber` と異なる `#<番号>` の参照がある（`selfIssueNumber` 未指定時は任意の `#<番号>`） | GREEN（`linked_issue`） |
-| 行内にwaiverマーカー（`オーナー判断` / `Owner waiver` / `意図的に非対応`）**かつ**理由を示す語（`理由` / `により` / `のため`）がある | GREEN（`waiver`） |
+| 行内にwaiverマーカー（`オーナー判断` / `Owner waiver` / `Owner decision` / `意図的に非対応` / `intentionally not handled` 等）**かつ**理由を示す語（`理由` / `により` / `のため` / `reason` / `because` / `due to` / `since`）がある | GREEN（`waiver`） |
 | いずれも無い | RED（`untracked`） |
 
 waiverはマーカーのみでは不十分で、理由を示す語との併記を要求する（マーカーのみだと「TODO: オーナー
@@ -60,7 +65,9 @@ waiverはマーカーのみでは不十分で、理由を示す語との併記�
 
 `require('SoloXP/scripts/audit-untracked-followups')` で以下をエクスポートする：
 
-- `KEYWORDS`: 対象表現の配列
+- `KEYWORDS`: 日本語の対象表現の配列
+- `EN_KEYWORD_RES`: 英語の対象表現の正規表現の配列
+- `lineHasKeyword(line)`: 行が日本語・英語いずれかの対象表現を含むかを判定する
 - `findKeywordLines(text)`: 対象表現を含む行のみを抽出する
 - `hasExternalIssueRef(line, selfIssueNumber)`: 行内に `selfIssueNumber` と異なる `#<番号>` 参照があるかを判定する
 - `hasRecordedWaiverReason(line)`: waiverマーカー＋理由の語が同一行にあるかを判定する

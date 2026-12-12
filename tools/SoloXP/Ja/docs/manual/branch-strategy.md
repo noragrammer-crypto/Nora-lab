@@ -123,8 +123,12 @@ Claude Code Web版では、**セッション開始時点でブランチが自動
 自動生成されたもの）に対して `git rebase origin/feature/issue-{親番号}` を実行し、
 親ブランチに追従させてから作業する。ただしセッションブランチは `main` 派生のため、親ブランチに未取り込みの
 `main` コミットを含むことがあり、リベースではそれらを除去できない（PRのdiffに無関係なコミットが混入する）。
-コミット・push の前に `git log --oneline origin/feature/issue-{親番号}..HEAD` を確認し、出力が空でなければ
-未push段階で `git checkout -B <現在のブランチ名> origin/feature/issue-{親番号}` で親ブランチ先端から作り直す。
+コミット・push の前に `git log --oneline origin/feature/issue-{親番号}..HEAD` を確認し、
+`git log --oneline origin/feature/issue-{親番号}..origin/main` にも出るコミット（main からの混入）があれば
+`git checkout -B <現在のブランチ名> origin/feature/issue-{親番号}` で親ブランチ先端から作り直す。
+タスク自身のコミットが既にある場合（再開時など）は、先にそのハッシュを控えておき、作り直した後に
+`git cherry-pick <控えたハッシュ…>`（古い順）で載せ直す。`checkout -B` だけでは自分のコミットが消えるため。
+push済みのブランチを作り直したら `git push --force-with-lease` する。
 つまり Claude Code Web では「まず `main` ベースの
 ブランチが用意され、そこから親ブランチに乗り換える（リネームまたはリベース）」という
 一手順が挟まる点に留意する。ローカル/PC環境でこの手順を真似る場合は、`main` ではなく

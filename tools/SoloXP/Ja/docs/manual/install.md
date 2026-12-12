@@ -18,6 +18,23 @@ cp -r /path/to/Nora-lab/tools/SoloXP/Ja <your-project>/SoloXP
 `skills/`・`WORKFLOW.md`・`CLAUDE.md.template` 一式がまとまって入っていれば、配置場所自体は
 どこでも構わない（後述のスキル登録さえ済ませれば動作する）。
 
+### 必須ゲートスクリプトをリポジトリルートに置く
+
+スキル（`xp_Director`・`xp_Auditor`・`ProcessIssue` 等）は、リポジトリルートから
+`node workflow/scripts/check-task-gates.js` のように必須ゲート・補助スクリプトを実行する。
+公開パッケージではこれらを `workflow/`（`workflow/scripts/`・`workflow/lib/`）にまとめて同梱しているので、
+**リポジトリルートの `workflow/` へコピーする**（SoloXP をどこに置いた場合でも、置き場所はリポジトリルート）。
+
+```bash
+# 例: SoloXP/ を取り込んだリポジトリのルートで実行する
+mkdir -p workflow
+cp -r SoloXP/workflow/. workflow/
+```
+
+Node.js の標準モジュールだけで動くため、`npm install` は不要。これを省くと、必須ゲート
+（`[Auditor GREEN]`・`[Auditor doc OK]` の機械確認）が実行できず、実装ランが完走できない。
+SoloXP を更新したときは、このコピーもやり直す。
+
 ## 2. スキルをClaude Codeに登録する
 
 Claude Codeはスキルを2種類のスコープで認識する。どちらか、または両方を使う。
