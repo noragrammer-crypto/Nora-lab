@@ -82,6 +82,14 @@
 | dotfiles/.claude/skills/xp_worklog/SKILL.md | 正常系 | `node SoloXP/scripts/worklog-weekly.js --from` の記載 |
 | SoloXP/skills/xp_worklog/SKILL.md | 正常系 | 同上 |
 
+## 公開版レビュー指摘の回帰（Nora-lab PR #25 の Codex レビュー）
+
+| テスト | 種別 | 確認内容 |
+|---|---|---|
+| 月次ファイルに手書きされた `XXm` / `Xh Ym` 行もサマリー合計に算入する | 異常系（回帰防止） | xp_worklog の月次フォーマット（`45m`・`1h 30m`）の行が合計から落ちないこと |
+| parseDurationCell の書式変換 | 正常系 | `N分`・`XXm`・`Xh Ym`・`Xh` を分に変換し、`記録なし` は null |
+| parseRepoFromUrl のドット入りリポジトリ名 | 異常系（回帰防止） | `owner/my.app` を解決し、末尾の `.git` だけを除く。GitHub以外のURLは null |
+
 ## カバレッジサマリー
 
 - parseIssueMd（作業時間）: 7件
@@ -92,4 +100,5 @@
 - epicFromLabels: 1件
 - CLI: 2件
 - SKILL.md 案内: 2件
-- 合計: 23件
+- 公開版レビュー指摘の回帰: 3件
+- 合計: 26件

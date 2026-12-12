@@ -52,6 +52,18 @@ PR #3915 が「星収集自体は本タスクのスコープ外」とPR本文に
    waiverマーカー（オーナー判断 等）に加えて理由の語（理由/により/のため）が同一行にあることを
    要求するよう修正
 
+## 英語表現の検出（Nora-lab PR #26 の Codex レビュー指摘）
+
+公開版の英語 `xp_Auditor` §2.6 は "out of scope"・"not implemented"・"follow-up" 等を対象表現として
+挙げるが、スクリプトは日本語の語しか照合しておらず、英語の作業ログでは宿題を拾えなかった。
+`EN_KEYWORD_RES`（単語境界付き・大文字小文字を区別しない）と、英語のwaiverマーカー（Owner decision・
+intentionally not handled）・理由語（because・due to・reason・since）を追加した。
+
+1. 英語の宿題表現で後続Issueもwaiverもない行は RED
+2. 英語の宿題表現でも別Issue参照があれば GREEN
+3. 英語のwaiverは理由語を伴えば GREEN、伴わなければ RED
+4. 単語の一部（scoped 等）には反応しない
+
 ## 補足
 
 `SoloXP/skills/xp_Auditor/SKILL.md` のdocモード手順2.6から本スクリプトを呼び出す運用のため、

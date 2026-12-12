@@ -47,16 +47,32 @@ const KEYWORDS = [
   'FIXME',
 ];
 
-const ISSUE_REF_RE = /#(\d+)/g;
-const WAIVER_MARKER_RE = /(オーナー判断|Owner\s*waiver|意図的に非対応)/i;
-const WAIVER_REASON_HINT_RE = /(理由|により|のため)/;
+// 英語版（公開リポジトリの tools/SoloXP/en）の xp_Auditor §2.6 が対象表現として挙げる語。
+// 英語の作業ログ・PR本文でも同じゲートが働くよう、単語境界付き・大文字小文字を区別せずに照合する。
+const EN_KEYWORD_RES = [
+  /\bout[\s-]of[\s-]scope\b/i,
+  /\bnot\s+(?:yet\s+)?implemented\b/i,
+  /\bnot\s+(?:yet\s+)?(?:handled|supported|addressed)\b/i,
+  /\bfuture\s+work\b/i,
+  /\bseparate\s+task\b/i,
+  /\bfollow[\s-]?ups?\b/i,
+];
 
-/** 対象表現（KEYWORDS）を含む行のみを抽出する。 */
+const ISSUE_REF_RE = /#(\d+)/g;
+const WAIVER_MARKER_RE = /(オーナー判断|Owner\s*waiver|Owner(?:'s)?\s+decision|意図的に非対応|intentionally\s+not\s+(?:handled|supported|implemented))/i;
+const WAIVER_REASON_HINT_RE = /(理由|により|のため|\breason\b|\bbecause\b|\bdue\s+to\b|\bsince\b)/i;
+
+/** 行が対象表現（日本語 KEYWORDS または英語 EN_KEYWORD_RES）を含むかを判定する。 */
+function lineHasKeyword(line) {
+  return KEYWORDS.some((kw) => line.includes(kw)) || EN_KEYWORD_RES.some((re) => re.test(line));
+}
+
+/** 対象表現を含む行のみを抽出する。 */
 function findKeywordLines(text) {
   return text
     .split('\n')
     .map((line, index) => ({ line, index }))
-    .filter(({ line }) => KEYWORDS.some((kw) => line.includes(kw)));
+    .filter(({ line }) => lineHasKeyword(line));
 }
 
 /**
@@ -133,6 +149,8 @@ function main() {
 
 module.exports = {
   KEYWORDS,
+  EN_KEYWORD_RES,
+  lineHasKeyword,
   findKeywordLines,
   hasExternalIssueRef,
   hasRecordedWaiverReason,

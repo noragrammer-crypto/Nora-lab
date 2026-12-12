@@ -54,6 +54,7 @@ Private側の履歴を再投影する必要はない。必要なのは「公開H
 | `.git` | リポジトリメタデータ |
 | `package-lock.json` | ローカル専用 |
 | `Makefile` | 本Makefile自体 |
+| `publish-workflow-files.txt` | 下記「必須ゲートスクリプトの同梱」の一覧ファイル。同梱するファイルそのものは公開するが、一覧は正本側の運用ファイルのため公開しない |
 | `tests` | `SoloXP/tests/` はモノレポ構造（`dotfiles/`・`.claude/hooks/pre-push.sh`・`SoloXP/Makefile`自体等）への相対パス依存が大半で、公開先単体（`Nora-lab/tools/SoloXP/Ja`）にコピーすると `REPO_ROOT` の解決先がずれて `ENOENT` になる（Nora-lab PR #20 Codexレビュー指摘、#2643）。テスト内容は `docs/tests/{UnitTests,FunctionTests,E2ETests}/` のドキュメントとして公開側でも参照可能なため、実行可能な形での公開は行わずソースのみ除外する |
 
 ### `workflow/skills/ProcessIssue` / `workflow/skills/ProcessCodexIssue` の追加同期
@@ -67,6 +68,20 @@ Private側の履歴を再投影する必要はない。必要なのは「公開H
 `ProcessCodexIssue` を同期しないと、公開パッケージ側でワークフロー4が存在しないコマンドへの
 委譲で行き詰まる（#2917 Codexレビュー指摘）ため、`Nora-lab/tools/SoloXP/Ja/skills/ProcessCodexIssue/`
 へ同様に追加でコピーする。
+
+### 必須ゲートスクリプトの同梱（`workflow/scripts`・`workflow/lib`）
+
+SoloXP のスキルは、リポジトリルートから `node workflow/scripts/check-task-gates.js` 等の必須ゲート・
+補助スクリプトを実行する。これらは正本では `SoloXP/` の外（`workflow/`）にあるため、`SoloXP/` だけを
+公開すると公開パッケージの利用者は必須ゲートを実行できず、実装ランが完走できない
+（Nora-lab PR #25/#26 の Codex レビュー指摘）。
+
+そこで `SoloXP/publish-workflow-files.txt` に挙げたファイルを、同じ相対構造のまま
+`Nora-lab/tools/SoloXP/Ja/workflow/` へ同梱する。利用者はこれをリポジトリルートの `workflow/` に置く
+（[インストールマニュアル](../manual/install.md)）。一覧にあるファイルが正本に無い場合、
+`sync-nora-lab` は失敗する。一覧の過不足（スキルが参照するスクリプトがすべて含まれること・
+相対 `require` が一覧内で閉じていること・Node 標準モジュール以外に依存しないこと）は
+`SoloXP/tests/unit/nora-lab-workflow-gates.unit.test.js` が検証する。
 
 ### `package.json` のテスト関連設定除去
 

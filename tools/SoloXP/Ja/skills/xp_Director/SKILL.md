@@ -110,8 +110,13 @@ Codex CLI 委任に切り替える（`xp_Tester`→省略、`xp_Implementer`→`
 - **作業ブランチは親ブランチ `feature/issue-{親番号}` と別であること**。`git branch --show-current` を
   親ブランチ名と比較し、一致したら実装前に新規作業ブランチ（`task/issue-<番号>-<内容>`）を切って
   **`git push -u` する**（#3626/#3621。PR発行で head が必要）。親ブランチへ直接コミットしない。
-- 作業ブランチの土台確認: コミット・push の**前**に `git log --oneline origin/feature/issue-{親番号}..HEAD` が
-  空であること。空でなければ `git checkout -B <現ブランチ> origin/feature/issue-{親番号}` で作り直す。
+- 作業ブランチの土台確認: コミット・push の**前**に `git log --oneline origin/feature/issue-{親番号}..HEAD` を確認する。
+  出力のうち `git log --oneline origin/feature/issue-{親番号}..origin/main` にも出るものが main からの混入、
+  残りがタスク自身のコミット。混入がなければそのまま `git rebase origin/feature/issue-{親番号}` へ進む。
+  混入があり、タスク自身のコミットがまだない → `git checkout -B <現ブランチ> origin/feature/issue-{親番号}` で作り直す。
+  混入とタスク自身のコミットが両方ある（再開時など）→ `checkout -B` だけで済ませない（自分のコミットが消える）。
+  自分のコミットのハッシュを控えてから `checkout -B` し、`git cherry-pick <控えたハッシュ…>`（古い順）で載せ直す。
+  push済みの作業ブランチを作り直した場合は `git push --force-with-lease` する。
   その後 `git rebase origin/feature/issue-{親番号}`（確認・作り直しでユーザーに問い合わせない）。
 - 機械ガード: 実装開始前とPR発行前に `node workflow/scripts/check-branch-guard.js --parent-branch=feature/issue-{親番号} [--pr-base=<base>]`
   を実行し、exit 1（親ブランチ上での作業・PR base 不一致）ならコミット／PR発行せず是正する。
