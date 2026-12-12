@@ -1,5 +1,5 @@
 ---
-model: claude-sonnet-4-6
+model: sonnet
 ---
 
 # XP Issue Archive Finalize Skill
@@ -88,6 +88,18 @@ mcp__github__issue_read（method: get, issue_number: <issue_number>）
   Unattended execution (calls from `daily-tasks`, etc.) stops/loses writing (Codex review
   Pointed out/PR #3508). If `<EpicName>` is specified, this label re-judgment will be skipped.
   The candidate file itself is definitely overwritten.
+- Regeneration is done with `SoloXP/scripts/render-issue-archive.js` inside `xp_issue2md`. Even in environments where
+  `gh issue view` fails with GraphQL 403, pass the MCP fetch results to the script as is.
+  Do not write your own script for regeneration (prohibited. #7076. Scripts that include deletion are rejected by automatic judgment).
+- When regeneration succeeds, **delete the original lowercase `.md` file with the same issue number** (#5039):
+
+  ```bash
+  SoloXP/scripts/remove-superseded-lowercase-archive.sh <EpicName> <issue_number>
+  ```
+
+  Because `xp_issue2md` always writes to the uppercase `issue-<number>.MD`, if the original was a lowercase `.md`,
+  the original file remains and the same issue keeps being re-detected as a candidate next time.
+  The script deletes the lowercase file only when the uppercase `.MD` exists (it does not delete on regeneration failure).
 - Still on GitHub `open`: **Does nothing**. Do not rewrite any files
   (To avoid unnecessary rewriting to open issues. Acceptance condition of #2971).
 

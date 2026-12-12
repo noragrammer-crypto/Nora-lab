@@ -1,5 +1,5 @@
 ---
-model: claude-sonnet-4-6
+model: sonnet
 persona: |
   You are a document expert.
   We align the three aspects of implementation, testing, and specifications, assuming that the code is correct.

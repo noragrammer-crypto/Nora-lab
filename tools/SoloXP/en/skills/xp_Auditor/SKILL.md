@@ -1,5 +1,5 @@
 ---
-model: claude-sonnet-4-6
+model: sonnet
 ---
 
 # XP Auditor Skill
@@ -53,6 +53,17 @@ Test execution must be performed via the following skills:
 ### 2. Run xp_RunTestSuites
 
 `xp_RunTestSuites` Load SKILL.md and follow its instructions to run the Unit + Functional tests.
+
+> **Document-only deliverables (no software change; articles, novel manuscripts, etc. #7755)**: Do not record `[Auditor GREEN]` (do not fabricate a fictitious GREEN).
+> Instead record the standalone line `[Auditor test N/A]` and, on the line right after it, the reason (e.g. `理由: 変更は記事原稿のみで実行対象テストが存在しない`),
+> and make `[Auditor doc OK]` (document audit) mandatory. Director checks this with `check-task-gates.js --task-type=doc_only`.
+> Changes that include Markdown or configuration referenced at runtime are software changes and follow the normal procedure below.
+>
+> **Handling changes with no corresponding test (docs-only, raw layer, etc.)** (when software changes are included): Do not abort merely because there is
+> no test directly corresponding to the change. Following "Scope of tests to run (regression check)" in `xp_RunTestSuites`, run the
+> existing tests around the changed area and confirm nothing is broken. If all PASS, record `[Auditor GREEN]` and
+> leave the executed command and count in `PASS: n件 / テストコマンド: ...`. Only if not a single runnable test
+> can be found around the change, do not record GREEN; record the reason and abort (do not introduce your own omissions).
 
 Record the full text of the results (standard output/error output). For story issues, this result (`xp_RunTestSuites`
 "### Comprehensive Judgment") is incorporated into the GREEN/RED judgment in Section 3, "Story-level Auditor Phase."
@@ -225,10 +236,21 @@ After publication, also record in the current issue:
 
 ### 7. Record the result as a stage comment in the issue
 
+> **Always record machine-checked markers on their own line (#3771)**: `[Auditor GREEN]` (and `[Auditor doc OK]`) are
+> checked by `check-allgreen.js` / `check-task-gates.js` with an exact whole-line match (ignoring leading/trailing whitespace).
+> A marker must always be on its own line; do not add explanations, notes, symbols, etc. on the same line. Put supplementary information on the following lines
+> (in #3621, a note was continued on the same line and it was not recognized as GREEN).
+
 For GREEN:
 ```
 [Auditor GREEN]
 PASS: n件 / テストコマンド: `<コマンド>`
+<必要な注記は次行以降に記載>
+```
+
+NG example (if a note continues on the same line, the exact whole-line match does not recognize it as GREEN):
+```
+[Auditor GREEN] PASS: n件
 ```
 
 For RED (same task scope):
@@ -270,7 +292,15 @@ If all subissues are completed, xp_Director calls `xp_Auditor test <epic> <story
 ### 1. Check the products below in docs/
 
 - Index integrity of `README.md` in spec directory
+  - Run `node workflow/scripts/check-spec-index.js <spec directory>`; if it exits 1 (there are `*.md` files not listed in the index),
+    it is **NG** (do not issue `[Auditor doc OK]`. #4249: specs outside the index silently go stale)
   - The spec directory resolves with the same priority as `xp_doc_spec`: 1 (preferred) `api/<EpicName>/docs/spec/` if it exists, 2 (fallback) `<EpicName>/docs/spec/`
+- Detecting missing test → documentation (#6890: not "the quality of already generated documents" but the case where "a document that should be generated does not exist")
+  - Run `node workflow/scripts/check-test-doc-coverage.js <EpicName>`; if it exits 1 (no
+    `docs/tests/UnitTests|FunctionTests/<module>.md` corresponding to a test file), it is **NG** (do not issue `[Auditor doc OK]`;
+    send it back to `xp_Documenter` (`xp_doc_UnitTests`/`xp_doc_FunctionTests`)). The scan pattern is the same as `xp_doc_UnitTests`
+  - Only the Epic that this task's change scope belongs to is targeted. If existing gaps remain outside this task, judge by whether this task newly added the gap;
+    turn existing ones into a separate issue as untracked out-of-scope items
 - Is the content of each document too thin?
 
 ### 2. Check the existence and freshness of issue2md log
@@ -315,17 +345,45 @@ Even if there was a large deviation, it could not be detected. doc mode detects 
    Return to xp_Director
 5. If there is no discrepancy or it is minor, click **OK** and proceed to the next step.
 
+### 2.6. Audit of untracked out-of-scope items (lightweight gate, #3917)
+
+A lightweight audit to prevent accidents where homework stated in the PR or work logs as "out of scope", "not implemented", "not handled", "future work", "separate task", "follow-up",
+"TODO", "FIXME", etc. is left without being tied to a follow-up Issue, a link to an existing Issue, or an Owner waiver
+(cases like #3915 → #3916 where a recovery Issue had to be filed again manually).
+It is not a re-review of quality or design; it is a mechanical first-pass screen of whether homework produced by task splitting was forgotten
+and not moved out.
+
+1. **The audited text includes not only the PR body but also the task issue's work-log comments (`[Tester完了]`
+   `[Implementer完了]`, etc.) and Auditor result comments (`[Auditor GREEN]` /
+   `[Auditor ドキュメントチェック中]`, etc. before this step)** (targeting only the PR body misses cases where homework
+   was recorded only in Implementer/Auditor comments and not copied into the body.
+   Codex review finding, PR #4254). Concatenate the PR body and all comment bodies of the target issue, save them to one
+   temporary file, and pass it:
+   ```bash
+   node SoloXP/scripts/audit-untracked-followups.js <PR本文+イシュー全コメントを連結したファイル> <対象イシュー番号>
+   ```
+   The second argument (target issue number) is used to exclude self-references (so that `#<its own number>` is not mistaken for a follow-up Issue).
+   If omitted, self-references may be wrongly judged GREEN as follow-up Issues, so always pass it.
+2. For lines where the script reports RED (`Follow-up required`), check one of the following:
+   - The same homework already remains as an item in the parent Story's completion conditions / unmet checklist → **GREEN**
+   - It is intentionally not handled, and the Owner's decision and reason are recorded in the issue or PR body (including cases where the script's waiver
+     detection missed it) → **GREEN (waiver)**
+   - Neither applies → **RED / Follow-up required**
+3. If RED remains, do not issue `[Auditor doc OK]`; send it back to xp_Director (see step 5 for details).
+
 ### 3. Comment the check results on the issue
 
 ```
 [Auditor ドキュメントチェック中]
 
 ### ドキュメントチェック結果
-- spec/README.md: <OK / NG: 理由>
+- spec/README.md: <OK / NG: 理由（未索引ファイルあり: check-spec-index.js の出力）>
 - spec/<領域>.md: <OK / NG: 理由>
+- テスト→ドキュメント欠落: <OK / NG: 欠落モジュール一覧（check-test-doc-coverage.js の出力）>
 - reference/: <OK / NG: 理由>
 - issue2mdログ: <OK / NG: 欠落 / NG: 陳腐化（GitHub上 n件 / ログ上 m件）>
 - diffスコープ整合性: <OK / NG: 理由（git diff --stat件数 vs 想定範囲）>
+- 未追跡スコープ外項目: <OK: 検出なし or 全件GREEN / NG: Follow-up required（該当行・件数）>
 ```
 
 ### 4. If OK: return OK to xp_Director
@@ -336,6 +394,8 @@ Return only results:
 [Auditor doc OK]
 xp_Director がPRを発行します。
 ```
+
+Like `[Auditor GREEN]`, record `[Auditor doc OK]` on its own line (do not add notes on the same line; put supplements on the following lines).
 
 ### 5. Return results to xp_Director- OK: Record `[Auditor doc OK]` and return to Director. PR issuance is the responsibility of the Director
 - NG (spec/reference, etc.): Return with problems
@@ -354,6 +414,13 @@ xp_Director がPRを発行します。
   イシュー記載の想定範囲: <要約>
   乖離: <詳細（例: 想定外の一括削除・想定外ディレクトリへの変更 等）>
   xp_Director はユーザーに確認を仰ぐか、実装を差し戻してください。
+  ```
+- NG (untracked out-of-scope items): Return as "Follow-up required", stating clearly that homework not tied to a follow-up Issue/Owner waiver
+  remains (`[Auditor doc OK]` is not issued)
+  ```
+  [Auditor doc NG: 未追跡スコープ外項目]
+  該当行: <PR本文中の該当箇所>
+  xp_Director はユーザーに、後続Issue起票 または Owner waiver記録のいずれかを確認してください。
   ```
 
 ---

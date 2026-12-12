@@ -23,25 +23,21 @@ Controls the execution order and timing of all skills and does not touch the cod
 Immediately delegate the process to `/ProcessIssue` and stop.
 ProcessIssue is in charge of issue selection and distribution logic.
 
-### Delegation decision to Architect (observable change check)
+### Always calling Architect and state routing (#4498)
 
-If the title says `[Task]`, pass the observable change check (lightweight gate) before bypassing Architect completely:
+Director does not decide whether Architect is needed; it **calls `xp_Architect <issue_number>` every time** (whether `[Task]`, on resume, or for a subtask).
+Architect is idempotent (a repeated call returns the state of the existing plan and does not re-issue sub-issues), and returns one of
+`分解不要` / `分解済み` / `単一タスク` / `Story` as `判定:`. Director routes based solely on the returned state.
 
-1. Determine from the issue text/title whether it involves changes in behavior that are observable from users/externals.
-   - Example: Change only SKILL.md/document description, change only setting values, only internal refactor → **None**
-   - Example: Implementation involving addition/change of API/endpoint, addition/change of UI, change of output content → **Yes**
-2. Record the judgment result as a comment on the issue:
-   ```
-   ## 観測可能変更チェック（[Task]スキップ判定）
+| Returned state | Director's action |
+|---|---|
+| `分解不要` / `単一タスク` | Proceed to the execution flow with this issue itself as the task (`単一タスク` uses `--base main`) |
+| `分解済み` | If the return contains `親ブランチ: 未作成`, complete parent branch creation/push and record `[親ブランチ作成済み]` (#5671). Incomplete sub-issues remain → post a progress comment and stop / all complete → AllGREEN flow |
+| `Story` | Create and push parent branch `feature/issue-{number}`, record `[親ブランチ作成済み]`, and stop |
 
-   対象: #<issue_number>
-   観測可能な振る舞いの変更: あり / なし
-   理由: <判断理由>
-   ```
-3. **None** → Skip Architect and proceed directly to the execution flow
-4. **Yes** → Call `xp_Architect <issue_number>` without skipping Architect (Architect executes 1-1 E2E/spec necessity judgment)
-
-Other than `[Task]` (`[Story]`, `[Bug]`, no tag), the above gate is not performed and `xp_Architect <issue_number>` is always called.
+The observable change check (lightweight gate) for `[Task]` has been moved to Architect step 0-1 (`SoloXP/skills/xp_Architect/SKILL.md`).
+SKILL.md has been simplified to a state machine + router; detailed procedures were split out into `docs/director-runbook.md`, and design rationale, precedents, and mechanization candidates into
+`docs/director-rationale.md`.
 
 ### Task issue processing
 
@@ -185,3 +181,4 @@ Field normalization pattern was established in `xp_issue2md` (#3204). This skill
 | 2026-08-21 | 1.4.0 | spec_update Added `xp_issue2md <task_issue>` (before `xp_doc_spec`) to the taskflow. Resolved `xp_Auditor doc` NG due to missing issue2md log | #1733 |
 | 2026-08-29 | 1.5.0 | Fixed environment mapping reversal bug in "## GitHub access method" (Claude Code Web ↔ Others were reversed). Add gh priority → MCP fallback pattern to main commands (PR merge confirmation, issue close, PR issue) | #3205, #3214 |
 | 2026-09-03 | 1.6.0 | Added `xp_issueArchiveFinalize` call to AllGREEN flow (immediately after confirming all subtask PR merges and immediately before deciding to issue main PR). Position it as an incidental synchronization process that does not affect whether AllGREEN is established or not, and write it as reference information in `## AllGREEN チェック結果` of the PR text | #2971, #3485 |
+| 2026-10-17 | 1.7.0 | Simplified xp_Director into a state machine + router. Changed Architect to be always called (moved the necessity judgment and observable change check to Architect and defined an idempotent re-call specification). Split detailed procedures into `docs/director-runbook.md` and rationale/precedents into `docs/director-rationale.md`. Added a mechanical guard for the working branch / PR base (`check-branch-guard.js`) | #4498 |

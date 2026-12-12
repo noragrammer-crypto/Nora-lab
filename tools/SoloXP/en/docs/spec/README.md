@@ -6,6 +6,7 @@
 |---|---|---|
 | [xp_plan.md](xp_plan.md) | xp_plan | Story card task decomposition and estimation (verifies required) |
 | [xp_architect.md](xp_architect.md) | xp_Architect | Issue type classification (observability axis), sub-issue issuance, E2E/spec mandatory determination |
+| [xp_implementer.md](xp_implementer.md) | xp_Implementer | Implementation that follows the specification expressed by the tests; returns results to xp_Director |
 | [xp_auditor.md](xp_auditor.md) | xp_Auditor | Test execution/quality audit/sub-issue completion report |
 | [xp_director.md](xp_director.md) | xp_Director | Including xp_Reviewer call after AllGREEN, E2E/PR issue/close flow |
 | [xp_reviewer.md](xp_reviewer.md) | xp_Reviewer | Code review, high-risk automatic filing, execution after AllGREEN and before PR issuance |

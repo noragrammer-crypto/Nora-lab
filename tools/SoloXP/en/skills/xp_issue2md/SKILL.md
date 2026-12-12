@@ -1,5 +1,5 @@
 ---
-model: claude-sonnet-4-6
+model: sonnet
 ---
 
 # XP Issue2MD Skill
@@ -90,6 +90,18 @@ Example:
 Create the directory if it does not exist.
 
 ### 4. Generate Markdown file
+
+> **Leave the formatting to the script (#7076)**: Even when `gh` is unavailable due to a GraphQL 403 and the data was fetched via MCP,
+> format and save the Markdown with the deterministic script. Save the fetched result as JSON of the form
+> `{"issue": {...}, "comments": [...]}` in a temporary file (scratchpad) and run the following (it accepts field names from any of `gh`／MCP／REST).
+> **Do not write your own script that regenerates the file via the REST API (prohibited)**. It will be rejected by automatic checks
+> and you will no longer be able to regenerate the file (#7076).
+>
+> ```bash
+> node SoloXP/scripts/render-issue-archive.js <EpicName> <input.json>
+> ```
+>
+> The format described below is identical to the script's output specification (SSOT: `SoloXP/scripts/render-issue-archive.js`).
 
 File name: `issue-<issue_number>.MD`
 

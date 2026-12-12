@@ -1,5 +1,5 @@
 ---
-model: claude-sonnet-4-6
+model: sonnet
 ---
 
 # XP Doc Spec Skill
@@ -37,8 +37,16 @@ Read `README.md` in the spec directory.
 
 ### 4. Identify differences with existing specs
 
-- Read all MDs under spec directory
+- Read all MDs under spec directory (target **every `*.md` in the directory**, not only the files listed in the index)
 - Identify specifications that will be added or changed in this issue
+- **Cross-search (required, #4249)**: `grep -rn` the issue number, changed function/file names, skill names, and key keywords across the entire spec directory
+  (and other spec directories of the same epic as needed), and **check whether the other spec files that hit also need updating**.
+  For changes where one task spans multiple skills or multiple specs (change of responsibility scope, added steps, etc.), reflect them not only in the spec closest to the code you directly touched
+  but also in other specs that reference the same fact (do not rely on the implementer's memory or attentiveness)
+- **Detect unindexed files (required, #4249)**: Run `node workflow/scripts/check-spec-index.js <spec directory>` and
+  check that there is no `*.md` missing from the `README.md` index. If any, add it to the index in step 6
+  (files outside the index slip through this index-driven flow and silently go stale)
+- If multiple spec files contain duplicate descriptions of the same feature, either reduce one of them to a summary (stating that the other is authoritative for details) or merge them
 
 ### 5. Integrate the difference
 
@@ -48,7 +56,8 @@ Read `README.md` in the spec directory.
 
 ### 6. Update index
 
-Update the index of `README.md` in the spec directory.
+Update the index of `README.md` in the spec directory. After updating, confirm that `node workflow/scripts/check-spec-index.js <spec directory>`
+exits 0 (no unindexed files).
 
 ### 7. Synchronize the status of related issues table
 
