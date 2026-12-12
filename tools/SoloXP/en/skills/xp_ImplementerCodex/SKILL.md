@@ -1,5 +1,5 @@
 ---
-model: claude-fable-5
+model: fable
 ---
 
 # XP Implementer Codex Skill

@@ -19,7 +19,7 @@ Specific target paths for each skill:
 
 | Skill | Scan target (fallback) | Output destination (fallback) |
 |---|---|---|
-| `xp_doc_reference` | `<EpicName>/scripts/` → `<EpicName>/` directly below `*.js`/`*.py` (3 levels) | `<EpicName>/docs/reference/` |
+| `xp_doc_reference` | `<EpicName>/scripts/` + `<EpicName>/lib/` + `<EpicName>/src/` (all that exist) → `*.js`/`*.mjs`/`*.py` directly under `<EpicName>/` (fallback; `lib/`/`src/` added in #4876) | `<EpicName>/docs/reference/` |
 | `xp_doc_spec` | — | `<EpicName>/docs/spec/` |
 | `xp_doc_UnitTests` | `<EpicName>/tests/unit/` → `<EpicName>/__tests__/unit/` → `<EpicName>/__tests__/` Flat arrangement directly below (`*.unit.test.*`/`*_unit.py`) | `<EpicName>/docs/tests/UnitTests/` |
 | `xp_doc_FunctionTests` | `<EpicName>/tests/functional/` → `<EpicName>/__tests__/functional/` → `<EpicName>/__tests__/` Flat arrangement directly below (`*.functional.test.*`/`*_functional.py`) | `<EpicName>/docs/tests/FunctionTests/` |

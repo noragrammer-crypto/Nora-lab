@@ -56,7 +56,7 @@ Or auto-select unprocessed issues without arguments:
 ### 3. Task decomposition using xp_Architect
 
 `[Story]`, `[Bug]`, untagged → xp_Architect publishes sub-issue.
-`[Task]` Tagged → Skip Architect and go straight to the execution flow.
+xp_Director always calls xp_Architect, including for `[Task]`-tagged issues (Architect idempotently returns `分解不要` / `分解済み` / `単一タスク` / `Story`, and Director routes based on the returned state. #4498).
 
 Architect:
 - Categorize issue types into Story / Task / Bug
@@ -117,7 +117,7 @@ When called, performs the following AllGREEN check.
 `spec_update` Task <`task_type: spec_update` or "Functional specification update"> is `[Auditor doc OK]`
 ——`spec_update` does not output `[Auditor GREEN]` due to its structure, so it is determined using these two types of completion markers):
 
-- For **AllGREEN** → Parent branch → Pass through **all** the required gates below before issuing the PR for main (see `xp_Director/SKILL.md` step 3-e for details):
+- For **AllGREEN** → Parent branch → Pass through **all** the required gates below before issuing the PR for main (see the AllGREEN flow (step 3-e) in `docs/director-runbook.md` for details):
   1. Perform Story-level acceptance testing (E2E) on `xp_Auditor test <epic> <story>`
      - ✅ GREEN → Proceed to the next gate
      - ❌ RED → Raise a new sub-issue with the details of failure, continue the parent issue (no PR will be issued)
@@ -127,7 +127,7 @@ When called, performs the following AllGREEN check.
   5. Confirm the E2E test suite with `xp_RunE2ETests` (In addition to the Story-level acceptance test in step 1, this is a reference information E2E suite confirmation gate executed by xp_Director itself. Since `xp_RunE2ETests` itself does not have an ownership determination, raw FAIL matches the RED of ``Owned by another story'' whose ownership has already been determined in step 1. If a new FAIL is detected that does not match the RED list in step 1, it will not be established and the process will start again from `xp_Auditor test` in step 1).
   6. `spec_update` task completion gate: If the sub-issue has a `task_type: spec_update` (or "Functional Specification Update") task, check if `[Auditor doc OK]` is recorded. If incomplete, stop without issuing PR
   7. Merge confirmation gate for all subtask PRs: Check individually whether a PR in the `merged` state corresponding to each completed sub-issue exists (If the PR is not merged even if there are `[Auditor GREEN]`/`[Auditor doc OK]`, AllGREEN will not hold)8. Issue Markdown finalize (not a gate, but ancillary synchronization process): Call `xp_issueArchiveFinalize <EpicName>` and replace the closed Issue Markdown with the latest version as `state: open` under the target Epic. The result is not used to determine whether AllGREEN is established (non-purpose of #2971). If there is one or more updates, commit/push on the parent branch before proceeding to the next step.
-  - Pass all gates 1 to 7 above (Step 8 is for reference information and is not included in the passing conditions) → Publish a PR for the parent story issue and close (Summary the results of each gate + Issue Markdown finalize in the `## AllGREEN チェック結果` section in the PR body. For the template, see `xp_Director/SKILL.md` Step 3-e-9. #1690, #3485)
+  - Pass all gates 1 to 7 above (Step 8 is for reference information and is not included in the passing conditions) → Publish a PR for the parent story issue and close (Summary the results of each gate + Issue Markdown finalize in the `## AllGREEN チェック結果` section in the PR body. For the template, see `docs/director-runbook.md` Step 3-e-9. #1690, #3485)
 - **If there are unfinished sub-issues** → Stop immediately (the next task will start the next time `/xp_Director` is called)
 
 ### 7. Human confirmation/merge (user)

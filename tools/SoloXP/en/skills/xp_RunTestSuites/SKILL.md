@@ -1,5 +1,5 @@
 ---
-model: claude-sonnet-4-6
+model: sonnet
 ---
 
 # XP Run Test Suites Skill
@@ -21,6 +21,22 @@ npm run test:unit / pytest tests/unit / etc.
 ```
 
 If there is a RED, record it and proceed (do not stop).
+
+#### Scope of tests to run (regression check)
+
+The purpose is not limited to "checking the tests that correspond to the change"; it is **to confirm that the change has not broken existing behavior**.
+Even when no test directly corresponds to the change (docs-only, raw-layer documents, configuration values only, etc.),
+do not skip execution on the grounds of "no corresponding tests". Determine what to run in the following order.
+
+1. If there is a standard command such as the root `test:unit`, run it
+2. If there is no standard command, or it does not cover the changed area, walk up the parent directories of the changed files,
+   recursively search for `__tests__/`, `tests/`, and `*.test.*` under each project directory,
+   and run the Unit / Functional tests found (e.g. run `Fortuna/lib/__tests__/*.test.mjs` with
+   `node --test`). Limit the search to identifiable Unit / Functional tests; exclude E2E under `tests/e2e/`
+   and leave them to `xp_RunE2ETests` in the Story phase. Pass files, not directories
+3. Record the commands run and the PASS count in the result
+
+Only when not a single test is found around the changed area, treat it as "no executable tests" and do not mark it GREEN.
 
 ### 2. Check communication in preview environment
 

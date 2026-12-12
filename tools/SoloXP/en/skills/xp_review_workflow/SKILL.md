@@ -1,5 +1,5 @@
 ---
-model: claude-sonnet-4-6
+model: sonnet
 ---
 
 # XP Review Workflow Skill
@@ -17,9 +17,12 @@ Also include any suggestions for improvement.
 
 ## Constraints
 
-- Do not make suggestions that conflict with Nora's policies or judgments.
+- Do not file improvements that conflict with Nora's policies or judgments.
 - Just "Improving the writing style to make it easier for Claude to work"
 - **Only one point**. Do not list multiple
+- File at most one improvement issue per run
+- Do not file duplicate issues
+- Do not start implementation after filing the issue
 
 ---
 
@@ -139,6 +142,11 @@ Selection criteria (in order of priority):
 3. Can be resolved with a small modification to the definition file
 4. Improvements that do not go against Nora's intentions and policies
 
+**If no candidate is found at all (there are no relevant XP logs, or no deviation is detected)**:
+Do not fabricate an improvement proposal that is not based on facts. Skip step 4 onward (identifying the cause SKILL, reporting, duplicate check, filing the issue)
+entirely, report the review result as "No relevant XP logs in the past week" or "No deviation logs",
+and end (do not file an issue).
+
 ### 4. Identifying the cause SKILL
 
 For the selected item, identify which SKILL.md definition caused the problem (identifying the cause SKILL).
@@ -176,6 +184,71 @@ Output in the following format:
 <どう書き直せばよいか>
 ```
 
+### 6. Duplicate check before filing
+
+Before filing the improvement issue, check whether an identical or similar improvement proposal already exists among open issues
+(search with `search_issues` using `label:bug` + keywords from the improvement proposal. This follows the duplicate-check pattern
+established in `xp_Auditor` (section 6)).
+
+```bash
+gh issue list --repo <owner>/<repo> --state open --label bug --search "<改善案のキーワード>"
+```
+
+If `gh` cannot be used (such as ClaudeCodeWeb), fall back to `mcp__github__search_issues`
+(query: `repo:<owner>/<repo> is:issue is:open label:bug <改善案のキーワード>`).
+
+**If a duplicate is found**: Do not file a new issue; state this explicitly in the final report (no follow-up comment on the existing issue
+is needed. Since each improvement proposal differs in content, adding duplicate-detection comments is out of scope for this skill).
+
+**If no duplicate is found**: Proceed to step 7 and file the improvement issue.
+
+### 7. File exactly one improvement issue
+
+If no duplicate was found, file exactly one improvement issue with the content of the improvement proposal created in step 5.
+
+- Title: `[改善勧告] <指摘の概要>`
+- Label: `bug`
+- Body: Copy the content of the step 5 report format as is
+
+**⚠️ Avoid shell expansion (required)**: The title and body are arbitrary text copied from issue logs and
+may contain `$()`, backquotes, and quotes. Expanding them directly inside double quotes runs Bash command substitution,
+and depending on the log content, command injection becomes possible (Codex review finding, PR #4237).
+Always pass the body via a temporary file with `--body-file` so that it never touches shell expansion:
+
+```bash
+BODY_FILE=$(mktemp)
+cat > "$BODY_FILE" <<'IMPROVEMENT_BODY'
+<手順5の報告フォーマットの内容をそのまま転記>
+IMPROVEMENT_BODY
+
+gh issue create \
+  --repo <owner>/<repo> \
+  --title "[改善勧告] <指摘の概要>" \
+  --body-file "$BODY_FILE" \
+  --label "bug"
+
+rm -f "$BODY_FILE"
+```
+
+The `<指摘の概要>` part of the title may likewise contain characters subject to shell expansion, so if in doubt, reduce it to
+a concise summary, or check `gh issue create --help` for a safe way to pass it, equivalent to a `--title-file`.
+
+If `gh` cannot be used (such as ClaudeCodeWeb), fall back to `mcp__github__issue_write` (owner, repo, method: `create`,
+title, body, labels: [`bug`]) (following the filing format established in `xp_Reviewer`/`xp_SecurityReviewer`. Going through MCP
+does not involve shell expansion, so this caution does not apply).
+
+**File at most one improvement issue per run. Do not start implementation after filing the issue.**
+
+### 8. Report the review result and end
+
+Include the filed issue number (or "Not filed due to duplicate") in the final report and end:
+
+```
+## 振り返り結果
+
+起票Issue: #<番号>（または「重複のため起票なし: 既存 #<番号>」）
+```
+
 ---
 
 ## Notes
@@ -183,4 +256,4 @@ Output in the following format:
 - Points are fact-based. Do not include guesses that are not recorded in the log.
 - Target is limited to logs from the most recent week (old logs are excluded)
 - The improvement proposal is a modification of the "writing style" of the skill definition (do not propose implementation changes or policy changes)
-- This skill does not modify files. End with just a report
+- Only file a GitHub issue; do not edit code files, SKILL.md files, etc. Do not start implementation after filing the issue

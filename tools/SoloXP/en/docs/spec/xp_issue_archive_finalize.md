@@ -35,6 +35,9 @@ Called by: `xp_Director` (AllGREEN flow step 8. Incorporated in #3485), `daily-t
 3. **finalize or no-op**
    - Candidate found to be `closed`: Calls the existing `xp_issue2md <n>` as is, adding text, comments,
      Regenerate the entire front matter (including `state: closed`). It does not have any new generation logic.
+     After successful regeneration, if the original file was lowercase `issue-<n>.md`,
+     delete the lowercase original with `SoloXP/scripts/remove-superseded-lowercase-archive.sh <EpicName> <n>`
+     (`xp_issue2md` always writes to uppercase `.MD`, so leaving it would cause it to be detected again next time. #5039).
    - Still a candidate for `open`: Do nothing (no unnecessary rewrites).
 4. **Summary report**
    Reports the number of scanned items, number of finalized items, and number of skipped items to the caller.
@@ -44,6 +47,8 @@ Called by: `xp_Director` (AllGREEN flow step 8. Incorporated in #3485), `daily-t
 | File | Responsibilities |
 |---|---|
 | `SoloXP/scripts/find-stale-issue-archives.sh` | Responsible only for the deterministic process of extracting issue numbers of `state: open` candidates from `<EpicDir>/docs/issues/issue-*.MD`. No inquiries to GitHub API |
+| `SoloXP/scripts/render-issue-archive.js` | Deterministically generates `<Epic>/docs/issues/issue-<n>.MD` from the fetched result JSON (`{issue, comments}`) of any of gh / GitHub MCP / REST. Prevents incidents where, in a GraphQL 403 environment, the LLM regenerates with a self-written script and is rejected by the automated check (#7076) |
+| `SoloXP/scripts/remove-superseded-lowercase-archive.sh` | Deletes the lowercase `issue-<n>.md` left after regeneration, only when an uppercase `.MD` with the same number exists (#5039) |
 
 ## Skill itself
 
@@ -67,3 +72,4 @@ Called by: `xp_Director` (AllGREEN flow step 8. Incorporated in #3485), `daily-t
 | [#3486](https://github.com/noragrammer-crypto/HolyAutomater/issues/3486) | closed | Epic cross-incorporation into daily-tasks (PR #3492) |
 | [#3487](https://github.com/noragrammer-crypto/HolyAutomater/issues/3487) | closed | Story-level E2E test suite creation (PR #3490) |
 | [#3488](https://github.com/noragrammer-crypto/HolyAutomater/issues/3488) | open | Functional specification update (this task itself) |
+| [#7076](https://github.com/noragrammer-crypto/HolyAutomater/issues/7076) | open | Bug where regeneration fails in a GraphQL 403 environment. Added `render-issue-archive.js` and prohibited self-written scripts in the skill |

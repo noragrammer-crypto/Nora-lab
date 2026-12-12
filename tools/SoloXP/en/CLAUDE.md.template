@@ -50,6 +50,10 @@ Without this file, the skill side will not be able to refer to judgment criteria
    git fetch origin feature/issue-{parent number}
    git rebase origin/feature/issue-{parent number}
    ```
+   Before committing/pushing, check `git log --oneline origin/feature/issue-{parent number}..HEAD`.
+   If the output is not empty (ClaudeCode Web session branches are derived from main and contain main
+   commits not yet merged into the parent branch), rebasing cannot remove them, so while still unpushed,
+   recreate the branch from the parent branch tip with `git checkout -B <current branch name> origin/feature/issue-{parent number}`
 4. Implement, test, and audit
 5. Publish a PR with `--base feature/issue-{parent number}` and **stop**
 

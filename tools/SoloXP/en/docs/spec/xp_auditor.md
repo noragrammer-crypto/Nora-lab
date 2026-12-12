@@ -32,6 +32,13 @@ Test execution must be performed via the following skills:
 - Unit + Functional test → Follow `xp_RunTestSuites` SKILL.md
 - E2E test → Follow `xp_RunE2ETests` SKILL.md
 
+### Handling changes with no corresponding tests (regression check)
+
+Even when there are no tests directly corresponding to the change, such as docs-only or raw-layer documents, do not abort for that reason alone.
+Following "Scope of tests to run (regression check)" in `xp_RunTestSuites`, run the existing tests around the changed area and
+confirm nothing is broken. If all PASS, record `[Auditor GREEN]` and leave the executed command and count.
+Only if not a single runnable test can be found around the change, abort without recording GREEN.
+
 ### Steps
 
 1. Read the issue and understand the scope and task type
@@ -56,10 +63,14 @@ Test execution must be performed via the following skills:
 
 ### Stage comments
 
+`[Auditor GREEN]` / `[Auditor doc OK]` are machine-judged markers. To stay consistent with the exact line-match check in `check-allgreen.js`,
+**always record them on a line by themselves**. Do not add explanations, notes, symbols, etc. on the same line; put supplementary information on the following lines (#3771).
+
 For GREEN:
 ```
 [Auditor GREEN]
 PASS: n件 / テストコマンド: `<コマンド>`
+<必要な注記は次行以降に記載>
 ```
 
 For RED (same task scope):
@@ -110,7 +121,19 @@ When all sub-issues are completed:
    Addition/deletion of a large number of files, etc.) will be rejected and `[Auditor doc OK]` will not be issued (Summary in PR #2426 in the past)
    Unable to detect the discrepancy between "only adding 2 files" and actually deleting 8385 files from the entire repository, urgent revert
    (PR #2428) was required)
-4. Comment the check results on the issue:
+4. **Audit of untracked out-of-scope items (lightweight gate, #3917)**: Pass `node SoloXP/scripts/audit-untracked-followups.js`
+   the concatenated text of "the PR body + all comments on the target issue (including work logs and Auditor results)" and
+   the target issue number (second argument, for self-reference exclusion), and perform a first-pass screening of whether lines containing explicit expressions such as
+   "スコープ外" (out of scope), "未実装" (not implemented), "未対応" (not addressed), "将来対応" (future work), "別タスク" (separate task), "後続" (follow-up), "TODO", "FIXME", etc.
+   are linked to a `#<number>` reference other than the target issue itself, or to a waiver expression with a reason (owner decision, etc. + reason)
+   (targeting only the PR body would miss homework recorded only in Implementer/Auditor comments, so all comments on the
+   target issue are included as well. If self-reference exclusion is neglected, a mere task self-reference `#<target issue number>`
+   would wrongly be judged GREEN, so the target issue number must be passed. #4254 Codex review finding).
+   For lines judged RED (`Follow-up required`), additionally check whether the same homework already remains as an item in the
+   parent Story's completion criteria or unmet checklist; if there is still no tracking destination, reject it and
+   do not issue `[Auditor doc OK]` (in the past, PR #3915 stated "star collection itself is out of scope for this task"
+   but lacked a link to a follow-up issue, and #3916 had to be filed again manually)
+5. Comment the check results on the issue:
 
 ```
 [Auditor ドキュメントチェック中]
@@ -119,9 +142,10 @@ When all sub-issues are completed:
 - spec/README.md: <OK / NG: 理由>
 - spec/<領域>.md: <OK / NG: 理由>
 - diffスコープ整合性: <OK / NG: 理由（git diff --stat件数 vs 想定範囲）>
+- 未追跡スコープ外項目: <OK: 検出なし or 全件GREEN / NG: Follow-up required（該当行・件数）>
 ```
 
-5. If OK: Return OK to xp_Director (xp_Director is responsible for issuing PR):
+6. If OK: Return OK to xp_Director (xp_Director is responsible for issuing PR):
 ```
 [Auditor doc OK]
 xp_Director がPRを発行します。
@@ -132,6 +156,8 @@ xp_Director がPRを発行します。
 - OK: Record `[Auditor doc OK]` and return to Director. PR issuance is the responsibility of the Director
 - NG: Return with problem points
 - NG (diff scope inconsistent): As `[Auditor doc NG: diffスコープ不整合]`, the actual change range isPlease reply with a clear statement that it deviates from the issue's expectations. `[Auditor doc OK]` is not issued
+- NG (untracked out-of-scope items): As `[Auditor doc NG: 未追跡スコープ外項目]`, clearly state that homework not linked to a follow-up issue/owner
+  waiver remains, and return. `[Auditor doc OK]` is not issued
 
 ---
 

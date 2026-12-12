@@ -1,5 +1,5 @@
 ---
-model: claude-opus-4-6
+model: opus
 ---
 
 # XP Architect Skill
@@ -24,27 +24,71 @@ If the total number of tasks falls within one issue, do not issue a sub-issue an
 - Check the total number of tasks (if there is only one task, do not make it a sub-issue. See step 4-A)
 - Publish all sub-issues at once (with depends_on, only when there are 2 or more issues in total)
 - Update `issue_number` / `status` if story card exists
-- Return execution plan to xp_Director
+- Return the execution plan (`判定:` = `分解不要` / `分解済み` / `単一タスク` / `Story`) to xp_Director
+- Be idempotent on re-invocation (if a marker exists, return the state of the existing plan and do not re-issue sub-issues. See step 0)
 
 ---
 
 ## Processing flow
 
-### 0. Disassembled check (required/top priority)
+### 0. Disassembled check (idempotent re-invocation spec / required / top priority)
+
+xp_Director calls `xp_Architect <issue_number>` **every time, without judging whether it is needed** (#4498). This skill must therefore be
+**idempotent**. No matter how many times it is called, it returns the same state for the same issue and never issues duplicate sub-issues,
+parent branches, or comments. The returned state (`判定:` in step 7) is one of the following four only.
+
+| Returned state (`判定:`) | Condition | What Architect does |
+|---|---|---|
+| `分解済み` | A marker (`[親ブランチ作成済み]`, or a `## 実行計画` comment **other than** "判定: 単一タスク") already exists | Does not issue new sub-issues; reconstructs the execution plan from the list of existing sub-issues (`get_sub_issues`) and returns it (reuses the existing plan) |
+| `単一タスク` | Newly determined to total 1 item (step 4-A), or the existing `## 実行計画` is "判定: 単一タスク" | Creates no sub-issues or parent branch and returns this issue itself as the task. If an existing plan exists, does not comment again and returns `再呼び出し: 既存計画を利用` |
+| `分解不要` | A `[Task]` with no observable behavior change (step 0-1), or an Architect-issued sub-task whose issue body has `## 親ブランチ` | Does not decompose and returns this issue itself as the task. A `分解不要` return is not posted as a `## 実行計画` comment (posting it would cause the marker check to misclassify it as `分解済み`). Re-invocation also returns the same `分解不要` (decided by reusing the step 0-1 `## 観測可能変更チェック` comment (none), or by `## 親ブランチ` in the body) |
+| `Story` | Newly decomposed into 2 or more items in total and sub-issues were issued | Issues them as in step 5 and returns. Director creates the parent branch |
+
+**Checking for markers (re-invocation check):**
 
 Get all comments for an issue and markers left by Architect / xp_Director in the past
 (`[親ブランチ作成済み]` or `## 実行計画` comment).
-
 **Judgment criteria are markers only. Not judged based on the presence or absence of sub-issues**
 (As related tasks are manually linked to sub-issues, ``sub-issue exists = disassembled'' is a false positive.)
+A single-task determination creates no parent branch and writes no `[親ブランチ作成済み]`, so always check
+"判定: 単一タスク" in a `## 実行計画` comment as a marker too (if it is missed, a single task that stopped before PR issuance
+gets decomposed again when it is resumed).
 
-**If there is a marker (disassembled):**
+**If there is a marker (disassembled / re-invocation):**
 
-- Do not publish new sub-issues (prohibit double publication. A double publication accident occurred in #1337)
-- Reconfigure the execution plan from the list of existing subissues (`mcp__github__issue_read` method: `get_sub_issues`), return it to xp_Director in the format of step 7, and finish.
-- Only when there is an explicit instruction to "add a task" from the user, check the differences with existing sub-issues and publish only the missing tasks (do not issue duplicate tasks with the same content as existing ones)
+- Do not publish new sub-issues (prohibit double publication. A double publication accident occurred in #1337). Do not re-post comments either
+- If there is no `[親ブランチ作成済み]` (the `## 実行計画` is something other than "判定: 単一タスク", and the run was interrupted after recording the execution plan but before creating the parent branch),
+  state `親ブランチ: 未作成（feature/issue-{番号}）` explicitly in the return. Director sees this line, completes creating and pushing the parent branch and
+  recording `[親ブランチ作成済み]`, and then stops (Architect does not create the parent branch)
+- If the existing plan is "判定: 単一タスク", return `単一タスク`. Otherwise reconstruct the execution plan from the list of existing sub-issues
+  (`mcp__github__issue_read` method: `get_sub_issues`), return it as `判定: 分解済み` in the format of
+  step 7, and finish (including the breakdown of completed and remaining items)
+- Only when there is an explicit instruction to "add a task" from the user, check the differences with existing sub-issues and publish only the missing
+  tasks (do not issue duplicate tasks with the same content as existing ones)
 
-**If there is no marker:** Proceed to step 1.
+**If there is no marker:** Proceed to step 0-1.
+
+### 0-1. Observable-change check and sub-task determination for `[Task]` issues
+
+A lightweight gate transferred from xp_Director (#4498). Performed when there is no marker:
+
+1. If the issue body has `## 親ブランチ` and `## 親ストーリー`, it is an Architect-issued sub-task, so
+   return `分解不要` (do not decompose again)
+2. If the title has `[Task]`, determine "whether it involves a change in behavior observable from the user/external side"
+   - Examples: changes only to SKILL.md or documentation text, only configuration value changes, only internal refactoring → **none**
+   - Examples: adding/changing APIs/endpoints, adding/changing UI, implementation that changes output content → **yes**
+3. Record the result as a comment on the issue (if a `## 観測可能変更チェック` comment with the same content already exists, do not re-post it;
+   reuse that determination, for idempotency):
+   ```
+   ## 観測可能変更チェック（[Task]スキップ判定）
+
+   対象: #<issue_number>
+   観測可能な振る舞いの変更: あり / なし
+   理由: <判断理由>
+   ```
+4. If **none**, return `分解不要`. If **yes**, perform step 1-1 (E2E/spec necessity determination), issue the required
+   E2E/spec sub-tasks, and return the decomposition result
+5. Issues other than `[Task]` (`[Story]`, `[Bug]`, untagged) skip this check and proceed to step 1
 
 ### 1. Issue type classification
 
@@ -347,6 +391,7 @@ In many cases, there is no corresponding StoryCard in the issue originating flow
 ## 実行計画
 
 イシュー種別: Story / Task / Bug
+判定: Story（新規分解・サブイシュー発行済み）
 ストーリーイシュー: #<番号>
 サブイシュー（全<n>件）:
   - #<番号> [Task] <タスク名> (<pt>pt) depends_on: なし
@@ -370,6 +415,34 @@ In many cases, there is no corresponding StoryCard in the issue originating flow
 対象イシュー: #<番号>（このイシュー自体をタスクとして扱う）
 実行方法: xp_Director は --base main のルートタスク経路で1セッション・1PRで処理する
 ```
+
+If re-invocation detects an existing "判定: 単一タスク" plan, return the same content with the single line `再呼び出し: 既存計画を利用（コメント再投稿なし）` added.
+
+**For `分解不要` (a `[Task]` with no observable change / an Architect-issued sub-task):**
+
+```
+## 実行計画
+
+イシュー種別: Task
+判定: 分解不要（サブイシュー発行なし・親ブランチなし）
+対象イシュー: #<番号>（このイシュー自体をタスクとして扱う）
+親ブランチ: feature/issue-{親番号}（サブタスクの場合のみ。無ければ記載しない＝--base main）
+```
+
+**For `分解済み` (re-invocation with a marker; sub-issues are not re-issued):**
+
+```
+## 実行計画（既存計画を利用）
+
+イシュー種別: Story / Bug
+判定: 分解済み
+再呼び出し: 既存計画を利用（サブイシュー再発行なし）
+親ブランチ: 作成済み / 未作成（feature/issue-{番号}。`[親ブランチ作成済み]` が無い場合のみ「未作成」）
+サブイシュー（全<n>件）: 完了 #<番号>, ... / 残り #<番号>, ...
+即着手可能（depends_onなし）: #<番号>, ...
+```
+
+xp_Director routes using only the `判定:` value above (it does not re-judge whether Architect is needed).
 
 ---
 

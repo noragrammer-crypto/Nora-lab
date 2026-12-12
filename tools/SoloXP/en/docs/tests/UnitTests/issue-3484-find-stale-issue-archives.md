@@ -21,6 +21,8 @@ Inquiries (actual closed determination/regeneration) are outside the responsibil
 5. Ignore files other than `issue-*.MD` (`README.md`, etc.) even if they are mixed together.
 6. Passing EpicDir with a trailing slash gives the same result (`SampleEpic` and `SampleEpic/` have the same result)
 7. If EpicDir argument is omitted, display Usage and end with non-zero
+8. Snapshots with the lowercase extension `issue-*.md` are also included in the scan (#3768 bug reproduction test. FAIL before the fix → PASS after the fix)
+9. Files whose front matter `state` value is uppercase `OPEN` / `Open` are also included as candidates (#3841 bug reproduction test. FAIL before the fix → PASS after the fix)
 
 ## Execution result
 
@@ -28,3 +30,5 @@ Inquiries (actual closed determination/regeneration) are outside the responsibil
   (Detected in advance as FAIL of file existence check)
 - After implementation: 7 PASS / 0 FAIL (GREEN)
 - Related regression confirmation: `SoloXP/tests/unit` Total 41 suites (318 PASS)
+- #3768 addition: before the fix, 1 FAIL (`600` missing) → after the fix, PASS (all 71 suites in SoloXP/tests PASS)
+- #3841 addition: before the fix, 1 FAIL (`700` `703` missing) → after the fix, PASS

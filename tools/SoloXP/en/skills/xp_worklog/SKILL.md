@@ -1,5 +1,5 @@
 ---
-model: claude-haiku-4-5-20251001
+model: haiku
 ---
 
 # XP Worklog Skill
@@ -31,12 +31,22 @@ model: <model-id>
 作業再開 <timestamp>
 ```
 
+Only one `tokens:` line is recorded per comment. If the cache breakdown and cost can be
+confirmed with the `/cost` command or similar, you may record them in the following extended form instead of the basic form above (rather than recording both side by side)
+(`cache_read=` / `cache_creation=` / `cost=` are all optional. For details, see
+`docs/worklog-format.md`):
+
+```
+tokens: prompt=XXXk completion=XXXk cache_read=XXXk cache_creation=XXXk total=XXXk cost=$X.XX
+```
+
 `<timestamp>` recognizes one of the following two formats (new format is correct, old format is legacy compatible):
 
 - **New format (correct)**: ISO 8601 `YYYY-MM-DDTHH:mm:ss+09:00` with offset. `workflow/lib/get-jst-timestamp.js`
   with `getCurrentJstTimestamp()` (or CLI wrapper `workflow/scripts/get-jst-timestamp.js`)
   Value obtained mechanically from runtime and converted to Asia/Tokyo. LLM itself must not infer the current time or UTC to JST conversion.
-  (#3279/#3281)
+  (#3279/#3281). On the consumer side of the public bundle, where `workflow/` does not exist, use the bundled
+  `<SoloXP directory>/scripts/get-jst-timestamp.js` (#4287)
 - **Legacy**: `YYYY-MM-DD HH:MM JST`. `JST` Interpret unspecified past timestamps as UTC
   (Backwards compatible. Not used for new records)
 
@@ -52,6 +62,13 @@ model: <model-id>
 - Parse the values of `prompt=XXXk`, `completion=XXXk`, `total=XXXk` from the `tokens:` line.
   - `k` suffix is in kilotokens (e.g. `350k` → 350,000 tokens)
   - `k` If there is no suffix, treat it as an integer.
+- If `cache_read=`, `cache_creation=`, or `cost=` are appended, parse them as well (optional)
+  - `cache_read` / `cache_creation` are in kilotokens, the same as `prompt`/`completion`
+  - `cost` is USD in `$X.XX` format
+  - These are values recorded only when they could be confirmed per session via the `/cost` command or similar;
+    even if sessions without them are mixed in, do not stop aggregating `prompt`/`completion`/`total`
+    for other sessions on that account (as before, `prompt`/`completion`/`total` are primary,
+    and `cache_read`/`cache_creation`/`cost` are summed if present and ignored if absent)
 - Issues that span multiple sessions will **sum up** token consumption.
   - If only some sessions have `tokens:` rows (mixed issue): `tokens:` values are only included in sessions with records.
     Display the total and add a note indicating that there are sessions with no records (for example:
@@ -59,6 +76,13 @@ model: <model-id>
     For this reason, the recorded tokens of other sessions are treated as "unrecorded" and are not discarded until they are consumed (#2180)
 - Show an issue as "no record" only if the `tokens:` line is not present in all sessions in the issue
   (Same treatment as "Issue with no working time comment")
+- Report display: `cache_read`/`cache_creation`/`cost` do not add columns to the table; they are appended to the end of the `トークン消費` cell
+  only when recorded (e.g. `prompt=120k completion=30k total=150k
+  cache_read=80k cache_creation=10k cost=$1.23`). If only some sessions in an issue have them recorded,
+  display the sum of the sessions that have them, and, like `prompt`/`completion`/`total`,
+  note that "some sessions are unrecorded" (e.g. `cache_read=80k cache_creation=10k
+  cost=$1.23（cache/cost一部セッション未記録）`). To avoid confusion, add this note separately from the unrecorded note
+  for `prompt`/`completion`/`total` (because one may be recorded in all sessions while the other is partially unrecorded)
 
 ### If timestamp is not recorded
 
@@ -103,6 +127,21 @@ The aggregation flow is executed in the following three steps (①②③). **Dir
   Old issues (that were explicitly skipped during operation) will not be permanently converted to MD simply by this narrowing down. in that state
   If you proceed to step ③, it will be treated as "file does not exist = work time is zero", and the work time for the entire story will be reduced.
   underestimate
+- **For issues whose local MD already exists and whose front matter is `state: closed`, do not re-run `xp_issue2md`
+  even if they are included in ①'s `updated:>=` (#6065).** The MD of a completed issue was generated during the implementation run by
+  `xp_Documenter` (which includes `xp_issue2md`) and committed as part of the implementation PR, and after closing,
+  `xp_issueArchiveFinalize` replaces it with the final version. Re-fetching closed, finished material every week means that in ClaudeCode Web
+  (an environment where `gh` is unavailable and data is fetched via the MCP fallback) the full comment text passes through the context, which
+  breaks down at more than 100 closes per week (#6065: about 1M tokens for 158 issues). Re-run only for issues whose local MD
+  remains `state: open`, and for the "issues that do not yet have a local MD" above (only when there are arguments; for the no-argument case,
+  see below)
+- Classification is done mechanically with `SoloXP/scripts/classify-worklog-issue-archives.sh` (the LLM does not open MDs one by one
+  to decide):
+
+  ```bash
+  echo "<issue番号を空白区切り>" | SoloXP/scripts/classify-worklog-issue-archives.sh --summary
+  # Output: <issue number>\t<closed|open|missing>\t<MD path> (TSV). closed=N open=N missing=N on stderr
+  ```
 - **Retrieval of issue text and comments (direct data acquisition) is limited to this step. ** Directly from API for aggregation
   No processing is performed to obtain the text/comments (this is a case where the final content is not obtained due to issue2md startup time issue).
   (Resolved by re-running)
@@ -196,7 +235,50 @@ Determine the target range (①) using `updated:>=` based on the **previous exec
 ### Without arguments (iteration report)
 
 Processes ① to ⑤ are the same as when there are arguments (Identification of issues updated last week → Overwriting issue2md → Local MD aggregation →
-Save worklog → update worklog_timestamp.md).
+Save worklog → update worklog_timestamp.md). However, the `xp_issue2md` targets in ② follow
+"Narrowing issue2md targets in the no-argument case" below.
+
+#### Narrowing issue2md targets in the no-argument case (#6065)
+
+In the no-argument case, MDs other than the report targets (issues closed within the target period, filtered by the `closed_at` retained in ①)
+are not updated. Pass the issue numbers of the report targets to `classify-worklog-issue-archives.sh`, and handle each
+classification as follows:
+
+| Classification | Handling |
+|---|---|
+| `closed` (MD exists, `state: closed`) | Do not re-fetch. Aggregate as is in ③ |
+| `open` (MD exists, `state: open`) | Finalize with `xp_issue2md`, then aggregate in ③ |
+| `missing` (no MD) | Do not fetch. List the numbers at the end of the report as "No MD (treated as no work time recorded)" |
+
+`missing` consists mainly of issues closed without going through a PR (investigation only, `ignore`, automatically filed reports, etc.);
+they often have no work time comments, and are not worth the weekly fetch cost. If you notice a missed record,
+run `xp_issue2md <number>` individually to import it, so that it is reflected in subsequent aggregations.
+The with-arguments rule "issues that do not yet have a local MD are unconditionally run through `xp_issue2md`" is limited in scope to the issues under the story,
+so it stays as before, and is not applied in the no-argument case.
+
+#### How to run in the no-argument case (script. #6065)
+
+In the no-argument case, ① to ⑤ are run in one go with `SoloXP/scripts/worklog-weekly.js`. The LLM does not read issue bodies and
+comments and calculate by hand (even in ClaudeCode Web it does not use `gh`; it works with only the GitHub REST repository-scoped
+endpoints and `GH_TOKEN`. Bodies and comments are processed inside the script and do not pass through the LLM's context):
+
+```bash
+# Get the execution start time first (it is kept in the notes of worklog_timestamp.md)
+STARTED_AT=$(node workflow/scripts/get-jst-timestamp.js)
+# First check the counts with --dry-run, then run for real
+node SoloXP/scripts/worklog-weekly.js --from <前回の対象期間終了境界> --to <今回のカットオフ> --dry-run
+node SoloXP/scripts/worklog-weekly.js --from <前回の対象期間終了境界> --to <今回のカットオフ> --started-at "$STARTED_AT"
+# Example: --from 2026-10-24T15:00:00Z --to 2026-10-31T15:00:00Z (switches at Saturday 15:00 UTC)
+```
+
+- `--from` is the "target period end boundary" on the last line of `worklog/worklog_timestamp.md`; `--to` is this run's cutoff
+- Enumerate issues closed within the target period (excluding PRs) via REST → classify with `classify-worklog-issue-archives.sh`
+  → finalize only `open` in xp_issue2md format → aggregate from local MDs → write the weekly report
+  (`worklog/weekly/iteration_report_week-<JST開始日>_to_<JST終了日>.md`),
+  `worklog/YYYY/MM/<epic>.md` (merge update), and `worklog_timestamp.md` (records the period end boundary)
+- Report the JSON summary on stdout (counts, total minutes, issues over 480 minutes that need checking) as the execution result.
+  Issues over 480 minutes are annotated as "needs checking" (要確認) in the report, so check their contents if necessary
+- If the script fails (REST unreachable, etc.), do not fall back to manual calculation; report the error and exit
 
 **The `updated:>=` filtering in ① and the filtering of report aggregation targets are treated as different things. ** ①
 `updated:>=` is only for identifying "issues where local MD should be updated",

@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "source_directory": "../Ja",
-  "source_revision": "524c203510c361cbe006634590f07a8d8940ac40",
+  "source_revision": "2a460067ea79b6741494edd243f80a5866077876",
   "policy": {
     "source_of_truth": "Ja",
     "translated_files": "Each text file has the same relative path under en.",
@@ -535,8 +535,53 @@
       "status": "translated"
     },
     {
+      "source": "../Ja/docs/issues/issue-3768.MD",
+      "target": "docs/issues/issue-3768.MD",
+      "status": "translated"
+    },
+    {
+      "source": "../Ja/docs/issues/issue-3771.MD",
+      "target": "docs/issues/issue-3771.MD",
+      "status": "translated"
+    },
+    {
+      "source": "../Ja/docs/issues/issue-3917.MD",
+      "target": "docs/issues/issue-3917.MD",
+      "status": "translated"
+    },
+    {
       "source": "../Ja/docs/issues/issue-400.MD",
       "target": "docs/issues/issue-400.MD",
+      "status": "translated"
+    },
+    {
+      "source": "../Ja/docs/issues/issue-4231.MD",
+      "target": "docs/issues/issue-4231.MD",
+      "status": "translated"
+    },
+    {
+      "source": "../Ja/docs/issues/issue-4232.MD",
+      "target": "docs/issues/issue-4232.MD",
+      "status": "translated"
+    },
+    {
+      "source": "../Ja/docs/issues/issue-4233.MD",
+      "target": "docs/issues/issue-4233.MD",
+      "status": "translated"
+    },
+    {
+      "source": "../Ja/docs/issues/issue-4294.MD",
+      "target": "docs/issues/issue-4294.MD",
+      "status": "translated"
+    },
+    {
+      "source": "../Ja/docs/issues/issue-5039.MD",
+      "target": "docs/issues/issue-5039.MD",
+      "status": "translated"
+    },
+    {
+      "source": "../Ja/docs/issues/issue-5895.MD",
+      "target": "docs/issues/issue-5895.MD",
       "status": "translated"
     },
     {
@@ -620,8 +665,18 @@
       "status": "translated"
     },
     {
+      "source": "../Ja/docs/reference/audit-untracked-followups.md",
+      "target": "docs/reference/audit-untracked-followups.md",
+      "status": "translated"
+    },
+    {
       "source": "../Ja/docs/reference/find-stale-issue-archives.md",
       "target": "docs/reference/find-stale-issue-archives.md",
+      "status": "translated"
+    },
+    {
+      "source": "../Ja/docs/reference/remove-superseded-lowercase-archive.md",
+      "target": "docs/reference/remove-superseded-lowercase-archive.md",
       "status": "translated"
     },
     {
@@ -750,6 +805,11 @@
       "status": "translated"
     },
     {
+      "source": "../Ja/docs/tests/E2ETests/issue-3770-xp-review-workflow-issue-filing.md",
+      "target": "docs/tests/E2ETests/issue-3770-xp-review-workflow-issue-filing.md",
+      "status": "translated"
+    },
+    {
       "source": "../Ja/docs/tests/E2ETests/issue-615-parent-branch-pr-stacking.md",
       "target": "docs/tests/E2ETests/issue-615-parent-branch-pr-stacking.md",
       "status": "translated"
@@ -805,13 +865,38 @@
       "status": "translated"
     },
     {
+      "source": "../Ja/docs/tests/UnitTests/issue-1292-preview-url-vercel-token.md",
+      "target": "docs/tests/UnitTests/issue-1292-preview-url-vercel-token.md",
+      "status": "translated"
+    },
+    {
       "source": "../Ja/docs/tests/UnitTests/issue-1364-spec-readme-link-integrity.md",
       "target": "docs/tests/UnitTests/issue-1364-spec-readme-link-integrity.md",
       "status": "translated"
     },
     {
+      "source": "../Ja/docs/tests/UnitTests/issue-1557-xp-skill-acceptance-criteria-docs.md",
+      "target": "docs/tests/UnitTests/issue-1557-xp-skill-acceptance-criteria-docs.md",
+      "status": "translated"
+    },
+    {
+      "source": "../Ja/docs/tests/UnitTests/issue-1642-spec-update-completion-marker.md",
+      "target": "docs/tests/UnitTests/issue-1642-spec-update-completion-marker.md",
+      "status": "translated"
+    },
+    {
       "source": "../Ja/docs/tests/UnitTests/issue-1680-rune2etests-runner-autodetect.md",
       "target": "docs/tests/UnitTests/issue-1680-rune2etests-runner-autodetect.md",
+      "status": "translated"
+    },
+    {
+      "source": "../Ja/docs/tests/UnitTests/issue-1690-main-pr-body-allgreen-summary.md",
+      "target": "docs/tests/UnitTests/issue-1690-main-pr-body-allgreen-summary.md",
+      "status": "translated"
+    },
+    {
+      "source": "../Ja/docs/tests/UnitTests/issue-1705-e2e-test-creation-doc-step.md",
+      "target": "docs/tests/UnitTests/issue-1705-e2e-test-creation-doc-step.md",
       "status": "translated"
     },
     {
@@ -915,8 +1000,18 @@
       "status": "translated"
     },
     {
+      "source": "../Ja/docs/tests/UnitTests/issue-2817-allgreen-e2e-ownership-precedence.md",
+      "target": "docs/tests/UnitTests/issue-2817-allgreen-e2e-ownership-precedence.md",
+      "status": "translated"
+    },
+    {
       "source": "../Ja/docs/tests/UnitTests/issue-2818-auditor-closed-parent-ownership.md",
       "target": "docs/tests/UnitTests/issue-2818-auditor-closed-parent-ownership.md",
+      "status": "translated"
+    },
+    {
+      "source": "../Ja/docs/tests/UnitTests/issue-2820-ac6-description-freshness.md",
+      "target": "docs/tests/UnitTests/issue-2820-ac6-description-freshness.md",
       "status": "translated"
     },
     {
@@ -940,8 +1035,63 @@
       "status": "translated"
     },
     {
+      "source": "../Ja/docs/tests/UnitTests/issue-3258-xp-review-workflow-mcp-normalization.md",
+      "target": "docs/tests/UnitTests/issue-3258-xp-review-workflow-mcp-normalization.md",
+      "status": "translated"
+    },
+    {
       "source": "../Ja/docs/tests/UnitTests/issue-3484-find-stale-issue-archives.md",
       "target": "docs/tests/UnitTests/issue-3484-find-stale-issue-archives.md",
+      "status": "translated"
+    },
+    {
+      "source": "../Ja/docs/tests/UnitTests/issue-3508-xp-issue2md-epic-override.md",
+      "target": "docs/tests/UnitTests/issue-3508-xp-issue2md-epic-override.md",
+      "status": "translated"
+    },
+    {
+      "source": "../Ja/docs/tests/UnitTests/issue-3771-auditor-green-standalone-line.md",
+      "target": "docs/tests/UnitTests/issue-3771-auditor-green-standalone-line.md",
+      "status": "translated"
+    },
+    {
+      "source": "../Ja/docs/tests/UnitTests/issue-3917-audit-untracked-followups.md",
+      "target": "docs/tests/UnitTests/issue-3917-audit-untracked-followups.md",
+      "status": "translated"
+    },
+    {
+      "source": "../Ja/docs/tests/UnitTests/issue-4231-xp-review-workflow-issue-filing.md",
+      "target": "docs/tests/UnitTests/issue-4231-xp-review-workflow-issue-filing.md",
+      "status": "translated"
+    },
+    {
+      "source": "../Ja/docs/tests/UnitTests/issue-4294-nora-lab-script-exec-bit.md",
+      "target": "docs/tests/UnitTests/issue-4294-nora-lab-script-exec-bit.md",
+      "status": "translated"
+    },
+    {
+      "source": "../Ja/docs/tests/UnitTests/issue-4552-auditor-regression-scope.md",
+      "target": "docs/tests/UnitTests/issue-4552-auditor-regression-scope.md",
+      "status": "translated"
+    },
+    {
+      "source": "../Ja/docs/tests/UnitTests/issue-5039-remove-superseded-lowercase-archive.md",
+      "target": "docs/tests/UnitTests/issue-5039-remove-superseded-lowercase-archive.md",
+      "status": "translated"
+    },
+    {
+      "source": "../Ja/docs/tests/UnitTests/issue-5895-run-test-suites-e2e-exclusion.md",
+      "target": "docs/tests/UnitTests/issue-5895-run-test-suites-e2e-exclusion.md",
+      "status": "translated"
+    },
+    {
+      "source": "../Ja/docs/tests/UnitTests/issue-6065-classify-worklog-issue-archives.md",
+      "target": "docs/tests/UnitTests/issue-6065-classify-worklog-issue-archives.md",
+      "status": "translated"
+    },
+    {
+      "source": "../Ja/docs/tests/UnitTests/issue-6065-worklog-weekly.md",
+      "target": "docs/tests/UnitTests/issue-6065-worklog-weekly.md",
       "status": "translated"
     },
     {
@@ -955,8 +1105,23 @@
       "status": "translated"
     },
     {
+      "source": "../Ja/docs/tests/UnitTests/issue-7076-render-issue-archive.md",
+      "target": "docs/tests/UnitTests/issue-7076-render-issue-archive.md",
+      "status": "translated"
+    },
+    {
+      "source": "../Ja/docs/tests/UnitTests/issue-814-e2e-jest-compat.md",
+      "target": "docs/tests/UnitTests/issue-814-e2e-jest-compat.md",
+      "status": "translated"
+    },
+    {
       "source": "../Ja/docs/tests/UnitTests/issue-904-auditor-bug-template-parent-branch.md",
       "target": "docs/tests/UnitTests/issue-904-auditor-bug-template-parent-branch.md",
+      "status": "translated"
+    },
+    {
+      "source": "../Ja/docs/tests/UnitTests/issue-911-allgreen-auditor-flow.md",
+      "target": "docs/tests/UnitTests/issue-911-allgreen-auditor-flow.md",
       "status": "translated"
     },
     {
@@ -965,14 +1130,44 @@
       "status": "mirrored"
     },
     {
+      "source": "../Ja/scripts/audit-untracked-followups.js",
+      "target": "scripts/audit-untracked-followups.js",
+      "status": "mirrored"
+    },
+    {
+      "source": "../Ja/scripts/classify-worklog-issue-archives.sh",
+      "target": "scripts/classify-worklog-issue-archives.sh",
+      "status": "mirrored"
+    },
+    {
       "source": "../Ja/scripts/find-stale-issue-archives.sh",
       "target": "scripts/find-stale-issue-archives.sh",
+      "status": "mirrored"
+    },
+    {
+      "source": "../Ja/scripts/get-jst-timestamp.js",
+      "target": "scripts/get-jst-timestamp.js",
       "status": "mirrored"
     },
     {
       "source": "../Ja/scripts/publish-nora-lab.sh",
       "target": "scripts/publish-nora-lab.sh",
       "status": "translated"
+    },
+    {
+      "source": "../Ja/scripts/remove-superseded-lowercase-archive.sh",
+      "target": "scripts/remove-superseded-lowercase-archive.sh",
+      "status": "mirrored"
+    },
+    {
+      "source": "../Ja/scripts/render-issue-archive.js",
+      "target": "scripts/render-issue-archive.js",
+      "status": "mirrored"
+    },
+    {
+      "source": "../Ja/scripts/worklog-weekly.js",
+      "target": "scripts/worklog-weekly.js",
+      "status": "mirrored"
     },
     {
       "source": "../Ja/skills/ProcessCodexIssue/SKILL.md",

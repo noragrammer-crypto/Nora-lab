@@ -1,19 +1,31 @@
 ---
-model: claude-haiku-4-5-20251001
+model: haiku
 ---
 
 # ProcessIssue skill
 
+## Autonomy contract (highest priority)
+
+The result of an implementation run is one of only two outcomes: **completion or abort** (details and SSOT: `docs/autonomous-run-contract.md`, #4492).
+"Stop" is an operation to prevent further work from proceeding, not an operation for asking questions.
+
+- Uncertainty (routing / interpretation): comment the decision log on the issue and **continue as is**. If a contradiction makes a decision impossible,
+  write both interpretations and abort (no PR is issued; the session is discarded).
+- Prohibited (a third outcome): issuing a PR or declaring Done without passing the required gates / treating a request for user review as completion /
+  re-asking about something the procedure already answers (#4438).
+- This skill is responsible only for selection and routing; the delegate (`xp_Director` etc.) runs the required gate check
+  (`workflow/scripts/check-task-gates.js`).
+
 ## Overview
 
 Select one unblocked issue from the open issue list,
-Execute one of three workflows depending on the content of the issue.
+and delegate the issue to `xp_Director` (a single workflow for software development / skill development).
 
 Functions as a successor/migration destination for `/xp_Director` (no argument).
 `/xp_Director` (no argument) itself is not deleted. Still available.
 
 Issue selection and sorting decisions are both rule-based mechanical processes that operate on a lightweight model (Haiku).
-Substantive design and implementation decisions are made by the delegates (`xp_Director`, `NovelGeneratorRun`, `ProcessCodexIssue`).
+Substantive design and implementation decisions are made by the delegate (`xp_Director`).
 This is done in the model declared in frontmatter and is not affected by model changes in ProcessIssue itself (#2907).
 
 ---
@@ -23,10 +35,9 @@ This is done in the model declared in frontmatter and is not affected by model c
 ### `/ProcessIssue [implementer=codex]`
 
 Select an unblocked issue from open issues,
-Execute workflows according to the content.
+and delegate it to `xp_Director`.
 
-If `implementer=codex` is specified, workflow 3 (software development/skills development)
-Pass the flag as is when delegating to `xp_Director`. Backlog with Codex CLI implementation
+If `implementer=codex` is specified, pass the flag as is when delegating to `xp_Director`. Backlog with Codex CLI implementation
 Option for batch experiments to digest. The default behavior is unchanged.
 
 ---
@@ -34,8 +45,7 @@ Option for batch experiments to digest. The default behavior is unchanged.
 ## Responsibilities
 
 - Obtain open issue list and select unblocked issues
-- Workflow distribution judgment based on issue content
-- Delegation of processing to each workflow
+- Delegation of the selected issue to `xp_Director`
 
 ---
 
@@ -74,7 +84,7 @@ Treat it so that it can be referenced by any of the normalized names (`number` /
 body | `body` | `list_issues` of `body` |
 
 Retrieve all items at once and process them in priority/FIFO order using subsequent selection logic.
-`task` Preferential acquisition by label has been abolished. Priority (Emergency > PriorityHigh > Normal) + FIFO is the only selection criterion.
+`task` Preferential acquisition by label has been abolished. Priority (Emergency > PriorityHigh > Normal; `owner-approved` means approval = High Priority and is in the same bucket as `PriorityHigh`. #7891) + FIFO is the only selection criterion.
 
 ### 2. Select unblocked issues
 
@@ -83,6 +93,15 @@ Retrieve all items at once and process them in priority/FIFO order using subsequ
 Exclude items to be skipped under the following conditions:
 
 - Label contains `backlog`, `block`, or `ignore` → Skip (`ignore` is a suggestion to consciously ignore, `backlog` is a work postponement, `block` is a temporary block)
+- Label contains `AI-BBS` → Skip (AI chat bulletin board thread. Comments are not treated as execution commands. Excluded even if `PriorityHigh`/`Emergency` is attached. #8052/#8053)
+- Label contains `needs-owner-approval` and `owner-approved` is not also attached → Skip (proposals awaiting Owner approval are not implemented automatically.
+  `PriorityHigh` / `Emergency` are priorities and do not substitute for approval, so skip even if they are attached. When the Owner approves,
+  add `owner-approved` alongside it <removing `needs-owner-approval` also works>. #5906)
+- Label contains `env/Owner` → Skip (a marker for simple work the Owner does personally; always excluded regardless of the value of `CLAUDE_CODE_ENV`.
+  Excluded even if `PriorityHigh` / `Emergency` is attached. Once the Owner finishes and the label is removed, it returns to the normal queue. #6649)
+- The above decisions (`backlog`/`block`/`ignore`/`needs-owner-approval`/`env/Owner`/`env/*`) are implemented and unit-tested as the pure function `shouldSkipIssue`
+  in `workflow/lib/process-issue-filter.js` (priority bucket selection in 2-2 is `selectNextIssue` in the same file).
+  If decisions disagree, the result of this function is authoritative
 - Detect the current environment (`CLAUDE_CODE_ENV` environment variable, or default if unset: `ClaudeCodeWeb`)
   - If the issue is labeled `env/*`, skip if it does not match the current environment
   - Compatible labels: `env/Termux`, `env/ClaudeCodeWeb`, `env/Codespace`, `env/Windows`
@@ -95,7 +114,7 @@ Sort the issues that passed the filter into the following three buckets:
 | Bucket | Condition |
 |----------|------|
 | `emergency` | `Emergency` Labeled |
-| `high` | `PriorityHigh` Labeled |
+| `high` | `PriorityHigh` or `owner-approved` labeled (approval = High Priority. Same as the implementation `bucketOf`. #7891) |
 | `normal` | None of the above |
 
 Within each bucket, sort by issue number **ascending order** (smaller number takes priority = oldest first/FIFO).
@@ -165,8 +184,9 @@ gh issue view <issue_number> --json comments --repo <owner>/<repo> \
      - tool: `mcp__github__issue_read`
      - method: `get_sub_issues`- issue_number: `<story番号>`
   2. Narrow down the candidates by checking the following for each sub-issue:
-     - `backlog` / `block` No label
-     - env label matching (or no env label)
+     - Apply the same `shouldSkipIssue` as step 2-1 (`workflow/lib/process-issue-filter.js`) to each sub-issue in the current environment, and exclude those with `skip: true`. Even if the function cannot be called directly, evaluate all the conditions of 2-1 in the same way
+     - In particular, exclude it if it has `needs-owner-approval` but not `owner-approved`. `PriorityHigh` / `Emergency` do not substitute for approval. Even after `owner-approved` is added or `needs-owner-approval` is removed, the other exclusion conditions must still be satisfied
+     - Also confirm that there is no `backlog` / `block` / `ignore` / `AI-BBS`, that it is not `env/Owner`, and that the env label matches (or there is no env label)
      - Not InProgress (the most recent `[ProjectStatus: InProgress]` comment **doesn't exist** or **more than 1 hour has passed** since it was posted)
      - `depends_on` has been resolved (`[Auditor GREEN]` exists. However, if the dependent task is `spec_update` (title is "Functional specification update" or body is `task_type: spec_update`), `[Auditor doc OK]` is present)
   3. Sort the active subissues by issue number **ascending** and select the oldest one
@@ -184,39 +204,17 @@ Select the issue (or sub-issue delegated from Story) that passes all of the abov
 
 ### 3. Workflow distribution
 
-Check the title, label, and body of the selected issue, then perform one of the following workflows:
+The selected issue is delegated to `xp_Director` regardless of its title, labels, or body.
+Special handling of Codex automatic review issues (#2907) and the leading `[Fortuna]` tag (#3541) has been abolished due to an operational change (#5388).
+No content-inference classification based on topic- or project-specific keywords or labels is performed.
+Because operations changed so that for novel-related issues the novel work (`kakuyomu_post` etc.) is started first and
+the necessary issues are filed during that work, ProcessIssue no longer needs to infer and classify them individually
+(#3541).
 
-#### Workflow 1: NovelGenerator Workflow
-
-**Judgment conditions:**
-- Label contains `epic/AINovelGenerator`
-- The title or text includes "novel", "episode", "NovelGenerator", etc.
-
-**Processing:**
-Calling NovelGeneratorRun:
-```
-/NovelGeneratorRun <issue番号>
-```
-
-#### Workflow 2: Fallen Puppeteer Writing System
+#### Workflow: Software development/skill development
 
 **Judgment conditions:**
-- Label contains `epic/ningyotsukai`
-- The title or text contains words such as "dropout" or "puppet master"
-
-**Processing:**
-Does not run automatically. Treat it as a manual task that follows user instructions.
-Comment and stop the issue:
-```
-⚠️ 落ちこぼれ人形使い執筆系イシューを検出しました。
-このワークフローは手動作業です。ユーザーの指示をお待ちします。
-Issue: #<issue番号> <タイトル>
-```
-
-#### Workflow 3: Software development/skill development
-
-**Judgment conditions:**
-- If workflows 1 to 2 or 4 do not apply
+- All issues (including those whose title starts with `[Fortuna]` or that are in the Codex badge format; no special handling)
 
 **Processing:**
 Pass the issue number to xp_Director and delegate:
@@ -228,28 +226,10 @@ If ProcessIssue itself was called with `implementer=codex`, pass that flag as is
 /xp_Director <issue番号> implementer=codex
 ```
 
-#### Workflow 4: Codex Auto Review Issue
-
-**Judgment conditions (if all are met):**
-- Title is in `**<sub><sub>![P1 Badge]` or `**<sub><sub>![P2 Badge]` format
-- body contains `@chatgpt-codex-connector`
-
-**Processing:**Don't call xp_Director, delegate to `ProcessCodexIssue` (judgment, correction, PR creation, and assigning ignore labels are the responsibility of the same skill. Separated in #2907):
-```
-/ProcessCodexIssue <issue番号>
-```
-
-**Processing consecutive Codex issues:**
-If the selected issue is a Codex issue, after processing `/ProcessCodexIssue`,
-Reevaluate the next candidate issue using the selection logic in Chapter 2. If it is a Codex issue, continue
-Delegate to `/ProcessCodexIssue` (can be processed continuously in one session). However, normal software development issues
-If they are mixed, stop at one and check with the user.
-
 ---
 
 ## Notes
 
-- In the normal flow (workflows 1 to 3), only one issue is processed in one execution
-- Codex issue (workflow 4) can be processed continuously even after being delegated to `ProcessCodexIssue`
+- Only one issue is processed in one execution
 - If in doubt, ask the user
 - The only difference from `xp_Director` (no argument) is the addition of distribution logic
