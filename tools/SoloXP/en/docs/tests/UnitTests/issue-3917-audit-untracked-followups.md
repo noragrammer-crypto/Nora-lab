@@ -51,6 +51,18 @@ can recur (#3917).
 3. **P2: GREEN even with only a waiver marker and no recorded reason** — Added `hasRecordedWaiverReason` so that,
    in addition to a waiver marker (`オーナー判断`, etc.), a reason word (`理由`/`により`/`のため`) must be on the same line
 
+## English phrase detection (Codex review finding on Nora-lab PR #26)
+
+The English `xp_Auditor` §2.6 in the public package lists "out of scope", "not implemented", "follow-up" and similar phrases as
+targets, but the script only matched Japanese words, so homework in English work logs went undetected.
+`EN_KEYWORD_RES` (word-bounded, case-insensitive) was added, along with English waiver markers (Owner decision,
+intentionally not handled) and reason words (because, due to, reason, since).
+
+1. A line with an English homework phrase and neither a follow-up Issue nor a waiver is RED
+2. A line with an English homework phrase and a reference to another Issue is GREEN
+3. An English waiver is GREEN with a reason word (because and so on) and RED without one
+4. Parts of words (such as scoped) do not match
+
 ## Additional information
 
 Since this script is called from step 2.6 of doc mode in `SoloXP/skills/xp_Auditor/SKILL.md`,

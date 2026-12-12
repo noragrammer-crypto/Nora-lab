@@ -82,6 +82,14 @@ Verifies a report generated from 4 items (30 minutes, 500 minutes, no time recor
 | dotfiles/.claude/skills/xp_worklog/SKILL.md | Normal system | Mentions `node SoloXP/scripts/worklog-weekly.js --from` |
 | SoloXP/skills/xp_worklog/SKILL.md | Normal system | Same as above |
 
+## Regressions from the public package review (Codex review on Nora-lab PR #25)
+
+| Test | Type | What it checks |
+|---|---|---|
+| Hand-written `XXm` / `Xh Ym` rows in a monthly file are counted in the summary total | Error case (regression prevention) | Rows in xp_worklog's monthly format (`45m`, `1h 30m`) are not dropped from the total |
+| parseDurationCell format conversion | Normal case | Converts `N分`, `XXm`, `Xh Ym` and `Xh` to minutes; `記録なし` gives null |
+| parseRepoFromUrl with dotted repo names | Error case (regression prevention) | Resolves `owner/my.app`, strips only a trailing `.git`, and returns null for non-GitHub URLs |
+
 ## Coverage Summary
 
 - parseIssueMd (work time): 7 cases
@@ -92,4 +100,5 @@ Verifies a report generated from 4 items (30 minutes, 500 minutes, no time recor
 - epicFromLabels: 1 case
 - CLI: 2 cases
 - SKILL.md guidance: 2 cases
-- Total: 23 cases
+- Regressions from the public package review: 3 cases
+- Total: 26 cases
