@@ -1,5 +1,5 @@
 ---
-model: claude-haiku-4-5-20251001
+model: haiku
 ---
 
 # XP Worklog Skill
@@ -31,12 +31,22 @@ model: <model-id>
 作業再開 <timestamp>
 ```
 
+`tokens:` 行は1コメントにつき1行のみ記録する。`/cost` コマンド等でキャッシュ内訳・コストが
+確認できた場合は、上記の基本形の代わりに（両方を並べて記録するのではなく）以下の拡張形で
+記録してよい（`cache_read=` / `cache_creation=` / `cost=` はすべて省略可。詳細は
+`docs/worklog-format.md` 参照）：
+
+```
+tokens: prompt=XXXk completion=XXXk cache_read=XXXk cache_creation=XXXk total=XXXk cost=$X.XX
+```
+
 `<timestamp>` は以下の2形式のいずれかを認識する（新形式が正、旧形式はlegacy互換）：
 
 - **新形式（正）**: オフセット付きISO 8601 `YYYY-MM-DDTHH:mm:ss+09:00`。`workflow/lib/get-jst-timestamp.js`
   の `getCurrentJstTimestamp()`（またはCLIラッパー `workflow/scripts/get-jst-timestamp.js`）で
   ランタイムから機械取得し、Asia/Tokyoへ変換した値。LLM自身が現在時刻やUTC→JST変換を推測してはならない
-  （#3279/#3281）
+  （#3279/#3281）。`workflow/` が存在しない公開バンドル消費側では同梱の
+  `<SoloXPディレクトリ>/scripts/get-jst-timestamp.js` を使う（#4287）
 - **旧形式（legacy）**: `YYYY-MM-DD HH:MM JST`。`JST` 明記のない過去のタイムスタンプはUTCとして解釈する
   （後方互換。新規記録では使わない）
 
@@ -52,6 +62,13 @@ model: <model-id>
 - `tokens:` 行から `prompt=XXXk`、`completion=XXXk`、`total=XXXk` の値をパースする
   - `k` サフィックスはキロトークン単位（例: `350k` → 350,000 tokens）
   - `k` サフィックスがない場合はそのまま整数として扱う
+- `cache_read=`・`cache_creation=`・`cost=` が付記されている場合は追加でパースする（省略可）
+  - `cache_read` / `cache_creation` は `prompt`/`completion` と同じくキロトークン単位
+  - `cost` は `$X.XX` 形式のUSD
+  - これらはセッション単位で `/cost` コマンド等から確認できた場合のみ記録される値であり、
+    付記されていないセッションが混在していても、そのことを理由に他のセッションの
+    `prompt`/`completion`/`total` の集計を止めない（従来どおり `prompt`/`completion`/`total`
+    を主とし、`cache_read`/`cache_creation`/`cost` はあれば合算・なければ無視する）
 - 複数セッションにまたがるイシューはトークン消費を**合算**する
   - 一部のセッションにのみ `tokens:` 行がある場合（混在イシュー）: `tokens:` 記録があるセッションの値のみを
     合算して表示し、記録のないセッションがあることを備考等に付記する（例:
@@ -59,6 +76,13 @@ model: <model-id>
     理由に、他のセッションの記録済みトークン消費まで「記録なし」扱いにして捨てない（#2180）
 - イシュー内の**全セッション**で `tokens:` 行が存在しない場合のみ、そのイシューを「記録なし」として表示する
   （「作業時間コメントが存在しないIssue」と同じ扱い）
+- レポート表示: `cache_read`/`cache_creation`/`cost` はテーブルの列を増やさず、`トークン消費` セルに
+  記録がある場合のみ末尾へ追記する（例: `prompt=120k completion=30k total=150k
+  cache_read=80k cache_creation=10k cost=$1.23`）。イシュー内の一部セッションのみに記録がある場合は、
+  記録があるセッション分を合算した値を表示し、`prompt`/`completion`/`total` と同様に
+  「一部セッション未記録」であることを付記する（例: `cache_read=80k cache_creation=10k
+  cost=$1.23（cache/cost一部セッション未記録）`）。混同を避けるため、`prompt`/`completion`/`total`
+  側の未記録注記とは別に付記する（一方が全セッション記録済みでも、もう一方が一部未記録のケースがあるため）
 
 ### タイムスタンプが未記録の場合
 
@@ -104,6 +128,21 @@ model: <model-id>
   運用で明示的にスキップされた）古いイシューはこの絞り込みだけでは永久にMD化されない。その状態で
   ③に進むと「ファイルが存在しない＝作業時間ゼロ」として扱われ、ストーリー全体の作業時間を
   過小評価してしまう
+- **ローカルMDが既に存在し front matter が `state: closed` のイシューは、①の `updated:>=` に
+  含まれていても `xp_issue2md` を再実行しない（#6065）。** 完了したイシューのMDは実装ラン中に
+  `xp_Documenter`（`xp_issue2md` を内包）が生成して実装PRに含めてコミット済みであり、クローズ後は
+  `xp_issueArchiveFinalize` が最終版へ差し替える。クローズ済みの完成資料を毎週取り直すと、ClaudeCode Web
+  （`gh` が使えず MCP フォールバックで取得する環境）ではコメント全文がコンテキストを経由し、週100件超の
+  クローズで破綻する（#6065: 158件で約1Mトークン）。再実行するのは、ローカルMDが `state: open` のまま
+  残っているイシューと、上記の「ローカルMDがまだ存在しないイシュー」（引数ありの場合のみ。引数なし時の
+  扱いは後述）に限る
+- 分類は `SoloXP/scripts/classify-worklog-issue-archives.sh` で機械的に行う（LLMがMDを1件ずつ開いて
+  判定しない）:
+
+  ```bash
+  echo "<issue番号を空白区切り>" | SoloXP/scripts/classify-worklog-issue-archives.sh --summary
+  # 出力: <issue番号>\t<closed|open|missing>\t<MDのパス>（TSV）。標準エラーに closed=N open=N missing=N
+  ```
 - **イシュー本文・コメントの取得（直接データ取得）はこのステップに限定する。** 集計のために API から直接
   本文・コメントを取得する処理は行わない（issue2md の起動時間問題で最終的な内容にならないケースをこの
   再実行で解消する）
@@ -198,7 +237,51 @@ model: <model-id>
 ### 引数なしの場合（イテレーションレポート）
 
 ①〜⑤は引数あり時と同一の処理（先週更新イシューの特定 → issue2md 上書き → ローカルMD集計 →
-worklog保存 → worklog_timestamp.md更新）を実行する。
+worklog保存 → worklog_timestamp.md更新）を実行する。ただし②の `xp_issue2md` 対象は次の
+「引数なし時の issue2md 対象の絞り込み」に従う。
+
+#### 引数なし時の issue2md 対象の絞り込み（#6065）
+
+引数なし時はレポート対象（対象期間内にクローズされたIssue。①で保持した `closed_at` で絞り込む）以外の
+MDは更新しない。レポート対象のイシュー番号を `classify-worklog-issue-archives.sh` に渡し、分類ごとに
+次のとおり扱う:
+
+| 分類 | 扱い |
+|---|---|
+| `closed`（MDあり・`state: closed`） | 再取得しない。そのまま③で集計する |
+| `open`（MDあり・`state: open`） | `xp_issue2md` で最終化してから③で集計する |
+| `missing`（MDなし） | 取得しない。レポート末尾に「MDなし（作業時間記録なし扱い）」として番号を列挙する |
+
+`missing` は PR を経ずにクローズされたイシュー（調査のみ・`ignore`・自動起票の報告等）が中心で、
+作業時間コメントを持たないことが多く、毎週の取得コストに見合わない。記録漏れに気づいた場合は
+個別に `xp_issue2md <番号>` を実行して取り込み、次回以降の集計に反映させる。
+引数あり時の「ローカルMDがまだ存在しないイシューは無条件で `xp_issue2md`」はストーリー配下に
+範囲が限られるため従来どおりとし、引数なし時には適用しない。
+
+#### 引数なし時の実行方法（スクリプト。#6065）
+
+引数なし時の①〜⑤は `SoloXP/scripts/worklog-weekly.js` で一括実行する。LLMがイシュー本文・
+コメントを読んで手計算しない（ClaudeCode Webでも `gh` を使わず、GitHub REST のリポジトリ配下
+エンドポイントと `GH_TOKEN` だけで動く。本文・コメントはスクリプト内で処理され、LLMのコンテキストを
+通らない）:
+
+```bash
+# 実行開始時刻を先に取得しておく（worklog_timestamp.md の備考に残す）
+STARTED_AT=$(node workflow/scripts/get-jst-timestamp.js)
+# まず --dry-run で件数を確認してから本実行する
+node SoloXP/scripts/worklog-weekly.js --from <前回の対象期間終了境界> --to <今回のカットオフ> --dry-run
+node SoloXP/scripts/worklog-weekly.js --from <前回の対象期間終了境界> --to <今回のカットオフ> --started-at "$STARTED_AT"
+# 例: --from 2026-10-24T15:00:00Z --to 2026-10-31T15:00:00Z（土曜15:00 UTC切替）
+```
+
+- `--from` は `worklog/worklog_timestamp.md` 最終行の「対象期間終了境界」、`--to` は今回のカットオフ
+- 対象期間内にクローズされたIssue（PR除外）を REST で列挙 → `classify-worklog-issue-archives.sh` で
+  分類 → `open` のみ xp_issue2md 形式で最終化 → ローカルMDから集計 → 週次レポート
+  （`worklog/weekly/iteration_report_week-<JST開始日>_to_<JST終了日>.md`）・
+  `worklog/YYYY/MM/<epic>.md`（マージ更新）・`worklog_timestamp.md`（期間終了境界を記録）を書く
+- 標準出力のJSONサマリー（件数・合計分・480分超の要確認Issue）を実行結果として報告する。
+  480分超のIssueはレポートに「要確認」と注記されるので、必要なら内容を確認する
+- スクリプトが失敗した場合（REST到達不可等）は手計算にフォールバックせず、エラーを報告して終了する
 
 **①の `updated:>=` 絞り込みと、レポート集計対象の絞り込みは別物として扱う。** ①の
 `updated:>=` はあくまで「ローカルMDを最新化すべきイシュー」を特定するためのものであり、

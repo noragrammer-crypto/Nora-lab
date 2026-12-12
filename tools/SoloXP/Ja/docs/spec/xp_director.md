@@ -23,25 +23,21 @@ xp_Director は Solo XP ワークフローの司令塔スキル。
 直ちに `/ProcessIssue` に処理を委譲して停止する。
 イシュー選択・振り分けロジックは ProcessIssue が担当する。
 
-### Architect への委譲判断（観測可能変更チェック）
+### Architect の常時呼び出しと状態ルーティング（#4498）
 
-タイトルに `[Task]` と記載されている場合は、Architect を完全バイパスする前に**観測可能変更チェック**（軽量ゲート）を通す：
+Director は Architect の要否を判定せず、**毎回 `xp_Architect <issue_number>` を呼ぶ**（`[Task]` でも再開時でもサブタスクでも）。
+Architect は冪等（再呼び出しで既存計画の状態を返し、サブイシューを再発行しない）で、`判定:` として
+`分解不要` / `分解済み` / `単一タスク` / `Story` のいずれかを返す。Director は返却状態だけでルーティングする。
 
-1. イシュー本文・タイトルから「ユーザー/外部から観測可能な振る舞いの変更を伴うか」を判定する
-   - 例: SKILL.md・ドキュメント記述のみの変更、設定値変更のみ、内部リファクタのみ → **なし**
-   - 例: API/エンドポイントの追加・変更、UIの追加・変更、出力内容の変化を伴う実装 → **あり**
-2. 判定結果をイシューにコメントとして記録する：
-   ```
-   ## 観測可能変更チェック（[Task]スキップ判定）
+| 返却状態 | Director の動き |
+|---|---|
+| `分解不要` / `単一タスク` | このイシュー自体をタスクとして実行フローへ（`単一タスク`は `--base main`） |
+| `分解済み` | 返却に `親ブランチ: 未作成` があれば親ブランチ作成・push と `[親ブランチ作成済み]` 記録を完了（#5671）。未完了サブイシューあり → 進捗コメントして停止／全完了 → AllGREENフロー |
+| `Story` | 親ブランチ `feature/issue-{番号}` を作成・push、`[親ブランチ作成済み]` を記録して停止 |
 
-   対象: #<issue_number>
-   観測可能な振る舞いの変更: あり / なし
-   理由: <判断理由>
-   ```
-3. **なし** → Architect をスキップしてそのまま実行フローへ進む
-4. **あり** → Architect をスキップせず `xp_Architect <issue_number>` を呼ぶ（Architect が 1-1 の E2E/spec 要否判定を実施する）
-
-`[Task]` 以外（`[Story]`、`[Bug]`、タグなし）は上記ゲートを行わず必ず `xp_Architect <issue_number>` を呼ぶ。
+`[Task]` の観測可能変更チェック（軽量ゲート）は Architect 手順0-1へ移管された（`SoloXP/skills/xp_Architect/SKILL.md`）。
+SKILL.md は状態機械＋ルーターに簡素化され、詳細手順は `docs/director-runbook.md`、設計根拠・判例・機械化候補は
+`docs/director-rationale.md` に分離された。
 
 ### タスクイシュー処理
 
@@ -189,3 +185,4 @@ JST明記のない過去コメントは後方互換のため UTCとして解釈�
 | 2026-08-21 | 1.4.0 | spec_update タスクフローに `xp_issue2md <task_issue>`（`xp_doc_spec` の前）を追加。issue2mdログ欠落による `xp_Auditor doc` NG を解消 | #1733 |
 | 2026-08-29 | 1.5.0 | 「## GitHub アクセス方法」の環境マッピング逆転バグを修正（Claude Code Web ↔ その他が逆だった）。gh優先→MCPフォールバックパターンを主要コマンド（PRマージ確認・issue close・PR発行）に追記 | #3205, #3214 |
 | 2026-09-03 | 1.6.0 | AllGREENフローに `xp_issueArchiveFinalize` 呼び出し（全サブタスクPRマージ確認の直後・main PR発行判断の直前）を追加。AllGREEN成立可否には影響しない付随的な同期処理として位置付け、PR本文の `## AllGREEN チェック結果` に参考情報として記載する | #2971, #3485 |
+| 2026-10-17 | 1.7.0 | xp_Director を状態機械＋ルーターへ簡素化。Architect を常時呼び出しに変更（要否判定・観測可能変更チェックを Architect へ移管し冪等な再呼び出し仕様を定義）。詳細手順を `docs/director-runbook.md`、根拠・判例を `docs/director-rationale.md` へ分離。作業ブランチ／PR base の機械ガード（`check-branch-guard.js`）を追加 | #4498 |

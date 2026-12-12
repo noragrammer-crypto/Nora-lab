@@ -21,6 +21,8 @@
 5. `issue-*.MD` 以外のファイル（`README.md` 等）が混在していても無視する
 6. 末尾スラッシュ付きのEpicDirを渡しても同じ結果になる（`SampleEpic` と `SampleEpic/` が同一結果）
 7. EpicDir引数省略時はUsageを表示して非ゼロ終了する
+8. 小文字拡張子 `issue-*.md` のスナップショットも走査対象に含める（#3768 バグ再現テスト。修正前FAIL→修正後PASS）
+9. front matter の `state` 値が大文字 `OPEN` / `Open` でも候補に含める（#3841 バグ再現テスト。修正前FAIL→修正後PASS）
 
 ## 実行結果
 
@@ -28,3 +30,5 @@
   ファイル存在チェックのFAILとして事前に検出）
 - 実装後: PASS 7件 / FAIL 0件（GREEN）
 - 関連回帰確認: `SoloXP/tests/unit` 全体41スイート（PASS 318件）
+- #3768 追加分: 修正前 FAIL 1件（`600` が欠落）→ 修正後 PASS（SoloXP/tests 全71スイート PASS）
+- #3841 追加分: 修正前 FAIL 1件（`700` `703` が欠落）→ 修正後 PASS

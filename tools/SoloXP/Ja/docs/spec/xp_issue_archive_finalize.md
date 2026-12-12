@@ -35,6 +35,9 @@ GitHub上の実際の状態を再確認し、closed済みなら最新版へ差�
 3. **finalize or no-op**
    - `closed` と判明した候補: 既存の `xp_issue2md <n>` をそのまま呼び出し、本文・コメント・
      front matter（`state: closed`含む）を丸ごと再生成する。新しい生成ロジックは持たない。
+     再生成成功後、元ファイルが小文字 `issue-<n>.md` だった場合は
+     `SoloXP/scripts/remove-superseded-lowercase-archive.sh <EpicName> <n>` で小文字の元ファイルを削除する
+     （`xp_issue2md` の生成先は大文字 `.MD` 固定のため、残すと次回も再検出される。#5039）。
    - まだ `open` の候補: 何もしない（不要な書き換えをしない）。
 4. **サマリ報告**
    走査件数・finalize件数・スキップ件数を呼び出し元に報告する。
@@ -44,6 +47,8 @@ GitHub上の実際の状態を再確認し、closed済みなら最新版へ差�
 | ファイル | 責務 |
 |---|---|
 | `SoloXP/scripts/find-stale-issue-archives.sh` | `<EpicDir>/docs/issues/issue-*.MD` から `state: open` 候補のissue番号を抽出する決定的処理のみを担う。GitHub APIへの問い合わせは行わない |
+| `SoloXP/scripts/render-issue-archive.js` | gh／GitHub MCP／REST いずれの取得結果JSON（`{issue, comments}`）からも `<Epic>/docs/issues/issue-<n>.MD` を決定的に生成する。GraphQL 403 環境でLLMが自作スクリプトで再生成し自動判定に拒否される事故を防ぐ（#7076） |
+| `SoloXP/scripts/remove-superseded-lowercase-archive.sh` | 再生成後に残る小文字 `issue-<n>.md` を、同一番号の大文字 `.MD` が存在する場合に限り削除する（#5039） |
 
 ## スキル本体
 
@@ -68,3 +73,4 @@ GitHub上の実際の状態を再確認し、closed済みなら最新版へ差�
 | [#3486](https://github.com/noragrammer-crypto/HolyAutomater/issues/3486) | closed | daily-tasksへのEpic横断組み込み（PR #3492） |
 | [#3487](https://github.com/noragrammer-crypto/HolyAutomater/issues/3487) | closed | Story-level E2Eテストスイート作成（PR #3490） |
 | [#3488](https://github.com/noragrammer-crypto/HolyAutomater/issues/3488) | open | 機能仕様書更新（このタスク自身） |
+| [#7076](https://github.com/noragrammer-crypto/HolyAutomater/issues/7076) | open | GraphQL 403 環境で再生成できない不具合。`render-issue-archive.js` を追加し、スキルで自作スクリプトを禁止 |

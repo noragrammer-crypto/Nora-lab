@@ -3,7 +3,7 @@
 ## 概要
 
 `<EpicDir>/docs/issues/issue-*.MD`（`xp_issue2md` が生成するIssue Markdownスナップショット）のうち、
-front matter が `state: open` のままの候補ファイルのissue番号を列挙する。GitHub APIへの問い合わせは
+front matter が `state: open`（大文字小文字は区別しない。`state: OPEN` も対象。#3841）のままの候補ファイルのissue番号を列挙する。GitHub APIへの問い合わせは
 一切行わない、決定的なファイルシステム走査のみのスクリプト。
 
 `xp_issueArchiveFinalize` スキル（`SoloXP/skills/xp_issueArchiveFinalize/SKILL.md`）から呼び出される。
@@ -27,7 +27,7 @@ SoloXP/scripts/find-stale-issue-archives.sh <EpicDir>
 - 標準出力: 候補issue番号（front matter `issue:` の値）を1行1件で出力する
 - `<EpicDir>/docs/issues` が存在しない場合、または `state: open` の候補が0件の場合は何も出力せず
   正常終了（exit 0）する
-- `issue-*.MD` 以外のファイルは無視する
+- `issue-*.MD` および小文字拡張子の `issue-*.md` を走査対象とする（#3768。大文字小文字を区別するFSで小文字 `.md` を取りこぼさないため）。それ以外のファイルは無視する
 
 ## 依存関係
 

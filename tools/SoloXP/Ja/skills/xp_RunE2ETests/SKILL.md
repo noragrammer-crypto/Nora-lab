@@ -1,5 +1,5 @@
 ---
-model: claude-sonnet-4-6
+model: sonnet
 ---
 
 # XP Run E2E Tests Skill
@@ -40,7 +40,9 @@ ClaudeCode Web では Playwright MCP を使ってローカルサーバーでの 
 
 ```bash
 # ローカルサーバーの起動（Vercelルーティングを模倣）
-node /home/user/HolyAutomater/scripts/dev-server.js > /tmp/dev-server.log 2>&1 &
+# DEV_SERVER_CMD 環境変数で起動コマンドを上書き可能。デフォルトは npx vercel dev --listen 3000（プロジェクト非依存）
+DEV_SERVER_CMD="${DEV_SERVER_CMD:-npx vercel dev --listen 3000}"
+eval "$DEV_SERVER_CMD" > /tmp/dev-server.log 2>&1 &
 
 # 疎通確認
 curl -s -o /dev/null -w "%{http_code}" http://localhost:3000
@@ -98,8 +100,22 @@ if [ "$STATUS" = "200" ]; then
   echo "ローカルサーバー OK: $BASE_URL"
 else
   echo "ローカルサーバー未起動。起動してからリトライ。"
-  node /home/user/HolyAutomater/scripts/dev-server.js > /tmp/dev-server.log 2>&1 &
-  sleep 3
+  # DEV_SERVER_CMD 環境変数で起動コマンドを上書き可能。デフォルトは npx vercel dev --listen 3000（プロジェクト非依存）
+  DEV_SERVER_CMD="${DEV_SERVER_CMD:-npx vercel dev --listen 3000}"
+  eval "$DEV_SERVER_CMD" > /tmp/dev-server.log 2>&1 &
+
+  # 起動待ち（最大30秒、1秒間隔でポーリング）。npx vercel dev はコールドインストール時に
+  # パッケージ取得が発生し得るため、固定sleepではなく疎通確認できるまで待つ
+  for i in $(seq 1 30); do
+    STATUS=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:3000)
+    [ "$STATUS" = "200" ] && break
+    sleep 1
+  done
+  if [ "$STATUS" != "200" ]; then
+    echo "ローカルサーバーの起動に失敗しました（30秒待機後も疎通なし）。ログ:"
+    cat /tmp/dev-server.log
+    exit 1
+  fi
   BASE_URL="http://localhost:3000"
 fi
 ```

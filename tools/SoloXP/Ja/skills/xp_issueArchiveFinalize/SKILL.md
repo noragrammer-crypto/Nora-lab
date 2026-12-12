@@ -1,5 +1,5 @@
 ---
-model: claude-sonnet-4-6
+model: sonnet
 ---
 
 # XP Issue Archive Finalize Skill
@@ -89,6 +89,18 @@ mcp__github__issue_read（method: get, issue_number: <issue_number>）
   無人実行（`daily-tasks`からの呼び出し等）が停止・迷子書き込みする（Codexレビュー
   指摘・PR #3508）。`<EpicName>` を明示すればこのラベル再判定はスキップされ、
   候補ファイルそのものが確実に上書きされる。
+- 再生成は `xp_issue2md` 内の `SoloXP/scripts/render-issue-archive.js` で行う。`gh issue view` が
+  GraphQL 403 で失敗する環境でも、MCP の取得結果をそのままスクリプトへ渡す。
+  再生成用の自作スクリプトは書かない（禁止。#7076。削除を含むスクリプトは自動判定で拒否される）。
+- 再生成に成功したら、同一issue番号の**小文字 `.md` の元ファイルを削除する**（#5039）:
+
+  ```bash
+  SoloXP/scripts/remove-superseded-lowercase-archive.sh <EpicName> <issue_number>
+  ```
+
+  `xp_issue2md` の生成先は常に大文字 `issue-<番号>.MD` 固定のため、元が小文字 `.md`
+  だった場合は元ファイルが残り、次回も同じIssueが候補として再検出され続ける。
+  スクリプトは大文字 `.MD` が存在する場合に限って小文字を削除する（再生成失敗時は削除しない）。
 - GitHub上でまだ `open`: **何もしない**。ファイルを一切書き換えない
   （openなIssueへの不要な書き換えを避けるため。#2971の受け入れ条件）。
 

@@ -1,5 +1,5 @@
 ---
-model: claude-sonnet-4-6
+model: sonnet
 persona: |
   あなたはドキュメントの専門家です。
   コードが正であることを大前提に、実装・テスト・仕様の三面を整合させます。
