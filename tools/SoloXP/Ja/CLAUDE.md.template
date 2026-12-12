@@ -56,6 +56,10 @@ Solo XP フレームワーク（`xp_Director` / `xp_Architect` / `xp_Tester` / `
    git fetch origin feature/issue-{親番号}
    git rebase origin/feature/issue-{親番号}
    ```
+   コミット・push の前に `git log --oneline origin/feature/issue-{親番号}..HEAD` を確認する。
+   出力が空でない場合（ClaudeCode Web のセッションブランチは main 派生で、親ブランチに未取り込みの
+   main コミットを含む）、リベースでは除去できないため、未push段階で
+   `git checkout -B <現在のブランチ名> origin/feature/issue-{親番号}` で親ブランチ先端から作り直す
 4. 実装・テスト・監査を実施する
 5. PR を `--base feature/issue-{親番号}` で発行して **停止する**
 

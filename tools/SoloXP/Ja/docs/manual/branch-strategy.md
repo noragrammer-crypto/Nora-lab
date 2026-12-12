@@ -121,7 +121,11 @@ Claude Code Web版では、**セッション開始時点でブランチが自動
 
 サブTask処理の場合も同様に、Claude Code Web のセッションブランチ（`main` ベースで
 自動生成されたもの）に対して `git rebase origin/feature/issue-{親番号}` を実行し、
-親ブランチに追従させてから作業する。つまり Claude Code Web では「まず `main` ベースの
+親ブランチに追従させてから作業する。ただしセッションブランチは `main` 派生のため、親ブランチに未取り込みの
+`main` コミットを含むことがあり、リベースではそれらを除去できない（PRのdiffに無関係なコミットが混入する）。
+コミット・push の前に `git log --oneline origin/feature/issue-{親番号}..HEAD` を確認し、出力が空でなければ
+未push段階で `git checkout -B <現在のブランチ名> origin/feature/issue-{親番号}` で親ブランチ先端から作り直す。
+つまり Claude Code Web では「まず `main` ベースの
 ブランチが用意され、そこから親ブランチに乗り換える（リネームまたはリベース）」という
 一手順が挟まる点に留意する。ローカル/PC環境でこの手順を真似る場合は、`main` ではなく
 最初から `feature/issue-{親番号}` を fetch してそこからブランチを切れば同じ状態になる。

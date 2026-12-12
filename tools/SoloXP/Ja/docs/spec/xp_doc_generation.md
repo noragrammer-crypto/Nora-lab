@@ -19,7 +19,7 @@ HolyAutomater は `api/` 配下を Vercel Function のエントリポイント�
 
 | スキル | スキャン対象（フォールバック） | 出力先（フォールバック） |
 |---|---|---|
-| `xp_doc_reference` | `<EpicName>/scripts/` → `<EpicName>/` 直下の `*.js`/`*.py`（3段階） | `<EpicName>/docs/reference/` |
+| `xp_doc_reference` | `<EpicName>/scripts/` ＋ `<EpicName>/lib/` ＋ `<EpicName>/src/`（存在するものすべて）→ `<EpicName>/` 直下の `*.js`/`*.mjs`/`*.py`（フォールバック。`lib/`・`src/` の追加は #4876） | `<EpicName>/docs/reference/` |
 | `xp_doc_spec` | — | `<EpicName>/docs/spec/` |
 | `xp_doc_UnitTests` | `<EpicName>/tests/unit/` → `<EpicName>/__tests__/unit/` → `<EpicName>/__tests__/` 直下のフラット配置（`*.unit.test.*`/`*_unit.py`） | `<EpicName>/docs/tests/UnitTests/` |
 | `xp_doc_FunctionTests` | `<EpicName>/tests/functional/` → `<EpicName>/__tests__/functional/` → `<EpicName>/__tests__/` 直下のフラット配置（`*.functional.test.*`/`*_functional.py`） | `<EpicName>/docs/tests/FunctionTests/` |

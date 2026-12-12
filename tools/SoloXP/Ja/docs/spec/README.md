@@ -6,6 +6,7 @@
 |---|---|---|
 | [xp_plan.md](xp_plan.md) | xp_plan | ストーリーカードのタスク分解・見積もり（verifies必須） |
 | [xp_architect.md](xp_architect.md) | xp_Architect | イシュー種別分類（観測可能性軸）・サブイシュー発行・E2E/spec必須化判定 |
+| [xp_implementer.md](xp_implementer.md) | xp_Implementer | テストが示す仕様に沿った実装・結果をxp_Directorへ返す |
 | [xp_auditor.md](xp_auditor.md) | xp_Auditor | テスト実行・品質監査・サブイシュー完了報告 |
 | [xp_director.md](xp_director.md) | xp_Director | AllGREEN後のxp_Reviewer呼び出し・E2E/PR発行/クローズフロー含む |
 | [xp_reviewer.md](xp_reviewer.md) | xp_Reviewer | コードレビュー・高リスク自動起票・AllGREEN後PR発行前に実行 |

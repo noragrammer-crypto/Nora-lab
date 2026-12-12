@@ -1,5 +1,5 @@
 ---
-model: claude-sonnet-4-6
+model: sonnet
 ---
 
 # XP Auditor Skill
@@ -53,6 +53,17 @@ xp_Director に結果を返す。**ワークフロー制御は xp_Director の�
 ### 2. xp_RunTestSuites を実行する
 
 `xp_RunTestSuites` SKILL.md を読み込み、その手順に従って Unit + Functional テストを実行する。
+
+> **文書のみの成果物（ソフトウェア変更なし。記事・小説原稿等。#7755）**: `[Auditor GREEN]` を記録しない（架空のGREENを作らない）。
+> 代わりに独立行 `[Auditor test N/A]` と、直後の行に理由（例: `理由: 変更は記事原稿のみで実行対象テストが存在しない`）を記録し、
+> `[Auditor doc OK]`（文書監査）を必須とする。Director は `check-task-gates.js --task-type=doc_only` で確認する。
+> 実行時に参照されるMarkdown・設定を含む変更はソフトウェア変更として下記の通常手順に従う。
+>
+> **対応テストが無い変更（docs-only・raw層等）の扱い**（ソフトウェア変更を含む場合）: 変更に直接対応するテストが無くても、それだけで
+> アボートしない。`xp_RunTestSuites` の「回すテストの範囲（回帰確認）」に従い、変更箇所の周辺にある
+> 既存テストを実行して壊れていないことを確認する。全PASSなら `[Auditor GREEN]` を記録し、
+> `PASS: n件 / テストコマンド: ...` に実行したコマンドと件数を残す。周辺に実行可能なテストが
+> 1本も見つからない場合のみ GREEN を記録せず、理由を記録してアボートする（自己導入の省略はしない）。
 
 結果（標準出力・エラー出力）を全文記録する。ストーリーイシューの場合、この結果（`xp_RunTestSuites`
 の「### 総合判定」）は 3節「Story-level Auditor フェーズ」の GREEN/RED 判定に組み込む。
@@ -229,10 +240,21 @@ body, labels: [`bug`, `epic/<epic名>`]）にフォールバックする。
 
 ### 7. イシューにステージコメントとして結果を記録
 
+> **機械判定マーカーは必ず単独行で記録する（#3771）**: `[Auditor GREEN]`（および `[Auditor doc OK]`）は
+> `check-allgreen.js` / `check-task-gates.js` が行完全一致（前後の空白を除く）で判定する。
+> マーカーは必ず単独行とし、同じ行に説明・注記・記号等を追加しない。補足情報は次行以降へ記載する
+> （#3621 では同一行に注記を続けたためGREENとして認識されなかった）。
+
 GREEN の場合：
 ```
 [Auditor GREEN]
 PASS: n件 / テストコマンド: `<コマンド>`
+<必要な注記は次行以降に記載>
+```
+
+NG例（同じ行に注記を続けると行完全一致判定でGREENと認識されない）：
+```
+[Auditor GREEN] PASS: n件
 ```
 
 RED の場合（同一タスクスコープ）：
@@ -274,7 +296,15 @@ GREEN 確認後、親イシューへ完了コメントを書き込む（`gh issu
 ### 1. docs/ 以下の生成物を確認
 
 - specディレクトリの `README.md` の索引整合性
+  - `node workflow/scripts/check-spec-index.js <specディレクトリ>` を実行し、exit 1（索引未掲載の `*.md` あり）なら
+    **NG**（`[Auditor doc OK]` を出さない。#4249: 索引外のspecは静かに陳腐化する）
   - specディレクトリは `xp_doc_spec` と同じ優先順位で解決する：1（優先）`api/<EpicName>/docs/spec/` が存在する場合はそちら、2（フォールバック）`<EpicName>/docs/spec/`
+- テスト→ドキュメントの欠落検知（#6890: 「既に生成されたドキュメントの質」ではなく「生成されるべきドキュメントが無い」ケース）
+  - `node workflow/scripts/check-test-doc-coverage.js <EpicName>` を実行し、exit 1（テストファイルに対応する
+    `docs/tests/UnitTests|FunctionTests/<module>.md` が無い）なら **NG**（`[Auditor doc OK]` を出さず、
+    `xp_Documenter`（`xp_doc_UnitTests`/`xp_doc_FunctionTests`）へ差し戻す）。走査パターンは `xp_doc_UnitTests` と同じ
+  - 本タスクの変更範囲が属するEpicのみ対象。既存の欠落が本タスク外に残る場合は、本タスクが新規に増やした欠落かどうかで判定し、
+    既存分は未追跡スコープ外項目として別イシュー化する
 - 各ドキュメントの内容が薄すぎないか
 
 ### 2. issue2md ログの存在・鮮度を確認
@@ -321,17 +351,45 @@ GREEN 確認後、親イシューへ完了コメントを書き込む（`gh issu
    xp_Director に差し戻す
 5. 乖離がない、または軽微な場合は **OK** として次のステップへ進む
 
+### 2.6. 未追跡スコープ外項目の監査（軽量ゲート、#3917）
+
+PR・作業ログに明記された「スコープ外」「未実装」「未対応」「将来対応」「別タスク」「後続」
+「TODO」「FIXME」等の宿題が、後続Issueまたは既存Issueへのリンク／Owner waiverに紐付かないまま
+放置される事故（#3915 → #3916 のように、手動で回収Issueを起票し直す必要が生じたケース）を防ぐ
+ための軽量監査。品質・設計の再レビューではなく、タスク分割で生じた宿題を外に出し忘れていないかの
+機械的一次選別である。
+
+1. **監査対象テキストは PR本文だけでなく、タスクイシューの作業ログコメント（`[Tester完了]`
+   `[Implementer完了]` 等）・Auditor結果コメント（本ステップより前の `[Auditor GREEN]` /
+   `[Auditor ドキュメントチェック中]` 等）も含める**（PR本文のみを対象にすると、宿題が
+   Implementer・Auditorのコメントにのみ記録され本文に転記されなかったケースを見逃す。
+   Codexレビュー指摘・PR #4254）。PR本文と対象イシューの全コメント本文を連結し、1つの
+   一時ファイルに保存してから渡す：
+   ```bash
+   node SoloXP/scripts/audit-untracked-followups.js <PR本文+イシュー全コメントを連結したファイル> <対象イシュー番号>
+   ```
+   第2引数（対象イシュー番号）は自己参照（`#<自分自身の番号>` を後続Issueと誤認しないため）の
+   除外に使う。省略した場合、自己参照も後続Issueとして誤ってGREEN判定されうるため、必ず渡すこと。
+2. スクリプトが RED（`Follow-up required`）を報告した行について、以下のいずれかを確認する：
+   - 親Storyの完了条件・未達チェックリストに同じ宿題が既に項目として残っている → **GREEN**
+   - 意図的な非対応で、Owner判断と理由がイシュー・PR本文に記録されている（スクリプトのwaiver
+     検出漏れの場合を含む） → **GREEN（waiver）**
+   - いずれにも該当しない → **RED / Follow-up required**
+3. RED が残る場合は `[Auditor doc OK]` を出さず、xp_Director に差し戻す（詳細は手順5参照）。
+
 ### 3. イシューにチェック結果をコメント
 
 ```
 [Auditor ドキュメントチェック中]
 
 ### ドキュメントチェック結果
-- spec/README.md: <OK / NG: 理由>
+- spec/README.md: <OK / NG: 理由（未索引ファイルあり: check-spec-index.js の出力）>
 - spec/<領域>.md: <OK / NG: 理由>
+- テスト→ドキュメント欠落: <OK / NG: 欠落モジュール一覧（check-test-doc-coverage.js の出力）>
 - reference/: <OK / NG: 理由>
 - issue2mdログ: <OK / NG: 欠落 / NG: 陳腐化（GitHub上 n件 / ログ上 m件）>
 - diffスコープ整合性: <OK / NG: 理由（git diff --stat件数 vs 想定範囲）>
+- 未追跡スコープ外項目: <OK: 検出なし or 全件GREEN / NG: Follow-up required（該当行・件数）>
 ```
 
 ### 4. OK の場合: xp_Director に OK を返す
@@ -342,6 +400,8 @@ PR 発行は xp_Director の責務。
 [Auditor doc OK]
 xp_Director がPRを発行します。
 ```
+
+`[Auditor doc OK]` も `[Auditor GREEN]` と同様に単独行で記録する（同じ行に注記を追加しない。補足は次行以降）。
 
 ### 5. xp_Director に結果を返す
 
@@ -362,6 +422,13 @@ xp_Director がPRを発行します。
   イシュー記載の想定範囲: <要約>
   乖離: <詳細（例: 想定外の一括削除・想定外ディレクトリへの変更 等）>
   xp_Director はユーザーに確認を仰ぐか、実装を差し戻してください。
+  ```
+- NG（未追跡スコープ外項目）: 「Follow-up required」として、後続Issue/Owner waiverに紐付かない
+  宿題が残っていることを明記して返す（`[Auditor doc OK]` は出さない）
+  ```
+  [Auditor doc NG: 未追跡スコープ外項目]
+  該当行: <PR本文中の該当箇所>
+  xp_Director はユーザーに、後続Issue起票 または Owner waiver記録のいずれかを確認してください。
   ```
 
 ---

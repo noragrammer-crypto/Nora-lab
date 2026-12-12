@@ -1,5 +1,5 @@
 ---
-model: claude-sonnet-4-6
+model: sonnet
 ---
 
 # XP Review Workflow Skill
@@ -17,9 +17,12 @@ model: claude-sonnet-4-6
 
 ## 制約
 
-- Noraの方針や判断とコンフリクトする提案はしない
+- Noraの方針・判断とコンフリクトする改善は起票しない
 - あくまで「Claude が働きやすくなる書き方の改善」にとどめる
 - 指摘は**1つだけ**。複数列挙しない
+- 1回の実行で起票する改善Issueは最大1件
+- 重複するIssueは起票しない
+- Issue起票後に実装へ着手しない
 
 ---
 
@@ -141,6 +144,11 @@ print(json.dumps({'issues': xp_issues, 'prs': xp_prs}, ensure_ascii=False, inden
 3. 定義ファイルへの小さな修正で解決できる
 4. Noraの意図・方針に反しない改善である
 
+**候補が1件も見つからない場合（該当するXPログ自体がない、または逸脱が1件も検出されない場合）**:
+事実に基づかない改善案を捏造してはならない。手順4以降（原因SKILL特定・報告・重複確認・Issue起票）
+はすべてスキップし、「直近1週間に該当するXPログなし」または「逸脱ログなし」として振り返り結果を
+報告して終了する（Issueは起票しない）。
+
 ### 4. 原因SKILLの特定
 
 選んだ1件について、どの SKILL.md の定義が問題だったかを特定する（原因SKILL特定）。
@@ -178,6 +186,72 @@ print(json.dumps({'issues': xp_issues, 'prs': xp_prs}, ensure_ascii=False, inden
 <どう書き直せばよいか>
 ```
 
+### 6. 起票前の重複確認
+
+改善Issueを起票する前に、既存のオープンイシューに同一・類似の改善提案が無いか確認する
+（`search_issues` の `label:bug` + 改善案のキーワードで検索。`xp_Auditor`〈6節〉で確立済みの
+重複確認パターンを踏襲する）。
+
+```bash
+gh issue list --repo <owner>/<repo> --state open --label bug --search "<改善案のキーワード>"
+```
+
+`gh` が使えない場合（ClaudeCodeWeb等）は `mcp__github__search_issues`
+（query: `repo:<owner>/<repo> is:issue is:open label:bug <改善案のキーワード>`）にフォールバックする。
+
+**重複が見つかった場合**: 新規発行せず、その旨を最終報告に明記する（既存イシューへの追記コメントは
+不要。改善提案は都度内容が異なるため、重複検知コメントの追加は本スキルの対象外とする）。
+
+**重複が見つからない場合**: 手順7へ進み、改善Issueを起票する。
+
+### 7. 改善Issueを1件だけ起票する
+
+重複が見つからなかった場合、手順5で作成した改善案の内容で改善Issueを1件だけ起票する。
+
+- タイトル: `[改善勧告] <指摘の概要>`
+- ラベル: `bug`
+- 本文: 手順5の報告フォーマットの内容をそのまま転記する
+
+**⚠️ シェル展開回避（必須）**: タイトル・本文はイシューログから転記した任意のテキストであり、
+`$()` ・バッククォート・引用符を含み得る。ダブルクォートで直接展開すると Bash のコマンド置換が
+実行され、ログ内容次第でコマンドインジェクションが成立する（Codexレビュー指摘・PR #4237）。
+本文は必ず一時ファイル経由の `--body-file` で渡し、シェル展開に一切触れさせないこと：
+
+```bash
+BODY_FILE=$(mktemp)
+cat > "$BODY_FILE" <<'IMPROVEMENT_BODY'
+<手順5の報告フォーマットの内容をそのまま転記>
+IMPROVEMENT_BODY
+
+gh issue create \
+  --repo <owner>/<repo> \
+  --title "[改善勧告] <指摘の概要>" \
+  --body-file "$BODY_FILE" \
+  --label "bug"
+
+rm -f "$BODY_FILE"
+```
+
+タイトルの `<指摘の概要>` 部分にも同様にシェル展開されうる文字が含まれ得るため、疑わしい場合は
+簡潔な要約に丸めるか、同様に `--title-file` 相当の安全な受け渡し手段がないか `gh issue create --help`
+で確認すること。
+
+`gh` が使えない場合（ClaudeCodeWeb等）は `mcp__github__issue_write`（owner, repo, method: `create`,
+title, body, labels: [`bug`]）にフォールバックする（`xp_Reviewer`/`xp_SecurityReviewer` で確立済みの
+起票フォーマットを踏襲する。MCP経由はシェル展開を経由しないため本注意事項の対象外）。
+
+**1回の実行で起票する改善Issueは最大1件。Issue起票後に実装へは着手しない。**
+
+### 8. 振り返り結果を報告して終了
+
+起票したIssue番号（または「重複のため起票なし」）を最終報告に含めて終了する:
+
+```
+## 振り返り結果
+
+起票Issue: #<番号>（または「重複のため起票なし: 既存 #<番号>」）
+```
+
 ---
 
 ## 注意事項
@@ -185,4 +259,4 @@ print(json.dumps({'issues': xp_issues, 'prs': xp_prs}, ensure_ascii=False, inden
 - 指摘は事実ベースで。ログに記録がない推測は含めない
 - 対象は直近1週間分のログに限定する（古いログは対象外）
 - 改善案はスキル定義の「書き方」の修正であること（実装変更・方針変更を提案しない）
-- このスキルはファイルを変更しない。報告のみで終了する
+- GitHub Issueの起票のみ行い、コードファイル・SKILL.md等の編集は行わない。Issue起票後に実装へ着手しない

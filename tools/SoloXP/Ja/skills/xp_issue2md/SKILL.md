@@ -1,5 +1,5 @@
 ---
-model: claude-sonnet-4-6
+model: sonnet
 ---
 
 # XP Issue2MD Skill
@@ -91,6 +91,18 @@ Codexレビュー指摘・PR #3508）。
 ディレクトリが存在しない場合は作成する。
 
 ### 4. Markdown ファイルを生成
+
+> **整形はスクリプトに任せる（#7076）**: `gh` が GraphQL 403 で使えず MCP 経由で取得した場合も、
+> Markdown の整形・保存は決定的スクリプトで行う。取得結果を `{"issue": {...}, "comments": [...]}` の
+> JSONとして一時ファイル（スクラッチパッド）に保存し、次を実行する（`gh`／MCP／REST いずれの
+> フィールド名でも受け付ける）。**REST APIで再生成する自作のスクリプトは書かない（禁止）**。自動判定に拒否され、
+> 再生成できなくなる（#7076）。
+>
+> ```bash
+> node SoloXP/scripts/render-issue-archive.js <EpicName> <input.json>
+> ```
+>
+> 以降の形式説明はスクリプトの出力仕様（SSOT: `SoloXP/scripts/render-issue-archive.js`）と同一である。
 
 ファイル名: `issue-<issue_number>.MD`
 

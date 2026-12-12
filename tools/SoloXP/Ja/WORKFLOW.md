@@ -56,7 +56,7 @@ gh issue create \
 ### 3. xp_Architect によるタスク分解
 
 `[Story]`、`[Bug]`、タグなし → xp_Architect がサブイシューを発行する。
-`[Task]` タグ付き → Architect をスキップしてそのまま実行フローへ。
+`[Task]` タグ付きも含め xp_Director は常に xp_Architect を呼ぶ（Architect が冪等に `分解不要`／`分解済み`／`単一タスク`／`Story` を返し、Director は返却状態でルーティングする。#4498）。
 
 Architect は：
 - イシュー種別を Story / Task / Bug に分類する
@@ -117,7 +117,7 @@ AllGREENチェックはそのラン内では**実行しない**。次回 `/Proce
 `spec_update` タスク〈`task_type: spec_update` または「機能仕様書更新」〉は `[Auditor doc OK]`
 ——`spec_update` は構造上 `[Auditor GREEN]` を出力しないため、この2種の完了マーカーで判定する）：
 
-- **AllGREEN の場合** → 親ブランチ → main の PR を発行する前に、以下の必須ゲートを**すべて**通過させる（詳細は `xp_Director/SKILL.md` 手順3-eを参照）：
+- **AllGREEN の場合** → 親ブランチ → main の PR を発行する前に、以下の必須ゲートを**すべて**通過させる（詳細は `docs/director-runbook.md` の AllGREEN フロー（手順3-e）を参照）：
   1. `xp_Auditor test <epic> <story>` で Story-level 受け入れテスト（E2E）を実行する
      - ✅ GREEN → 次のゲートへ進む
      - ❌ RED → 失敗内容で新サブイシューを起票し、親イシューは継続（PRは発行しない）
@@ -128,7 +128,7 @@ AllGREENチェックはそのラン内では**実行しない**。次回 `/Proce
   6. `spec_update` タスク完了ゲート: サブイシューに `task_type: spec_update`（または「機能仕様書更新」）タスクが存在する場合、`[Auditor doc OK]` が記録されているか確認する。未完了ならPRを発行せず停止する
   7. 全サブタスクPRのマージ確認ゲート: 完了済みサブイシューそれぞれに対応する `merged` 状態のPRが実在するか個別に確認する（`[Auditor GREEN]`/`[Auditor doc OK]` があってもPRが未マージなら AllGREEN 不成立）
   8. Issue Markdown finalize（ゲートではなく付随的な同期処理）: `xp_issueArchiveFinalize <EpicName>` を呼び、対象Epic配下で `state: open` のままclosed済みのIssue Markdownを最新版へ差し替える。結果はAllGREEN成立可否には使用しない（#2971の非目的）。1件以上更新があれば親ブランチ上でコミット・pushしてから次へ進む
-  - 上記1〜7のゲートすべて通過（手順8は参考情報のため通過条件に含めない）→ 親ストーリーイシューの PR を発行してClose（PR本文に `## AllGREEN チェック結果` セクションで各ゲート＋Issue Markdown finalizeの結果を要約する。テンプレートは `xp_Director/SKILL.md` 手順3-e-9参照。#1690, #3485）
+  - 上記1〜7のゲートすべて通過（手順8は参考情報のため通過条件に含めない）→ 親ストーリーイシューの PR を発行してClose（PR本文に `## AllGREEN チェック結果` セクションで各ゲート＋Issue Markdown finalizeの結果を要約する。テンプレートは `docs/director-runbook.md` 手順3-e-9参照。#1690, #3485）
 - **未完了サブイシューがある場合** → そのまま停止（次タスクは次回 `/xp_Director` 呼び出しで着手）
 
 ### 7. 人間が確認・マージ（ユーザー）
