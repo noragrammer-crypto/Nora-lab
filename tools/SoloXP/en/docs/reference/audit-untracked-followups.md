@@ -16,6 +16,10 @@ In the past, PR #3915 stated "star collection itself is out of scope for this ta
 and the recovery Issue #3916 had to be filed again manually. This script performs the
 first-pass screening to prevent a recurrence.
 
+So that the same gate works on English work logs and PR bodies, English target phrases (`out of scope`, `not implemented`,
+`not handled`/`not supported`/`not addressed`, `future work`, `separate task`, `follow-up`) are also detected, word-bounded and
+case-insensitive (matching the phrases listed in step 2.6 of the English `xp_Auditor` in the public package; Codex review finding on Nora-lab PR #26).
+
 ## Usage example
 
 ```bash
@@ -37,13 +41,13 @@ Pass as the audit target text not the PR body alone but **the PR body concatenat
 
 ## Judgment logic
 
-Only lines containing target expressions (`KEYWORDS`) are extracted (general statements are not picked up from the whole body), and each line is
+Only lines containing target expressions (Japanese `KEYWORDS` or English `EN_KEYWORD_RES`) are extracted (general statements are not picked up from the whole body), and each line is
 judged in the following order of priority:
 
 | Condition | Judgment |
 |---|---|
 | The line contains a `#<number>` reference different from `selfIssueNumber` (any `#<number>` if `selfIssueNumber` is not specified) | GREEN (`linked_issue`) |
-| The line contains a waiver marker (`オーナー判断` / `Owner waiver` / `意図的に非対応`) **and** a word indicating a reason (`理由` / `により` / `のため`) | GREEN (`waiver`) |
+| The line contains a waiver marker (`オーナー判断` / `Owner waiver` / `Owner decision` / `意図的に非対応` / `intentionally not handled`, etc.) **and** a word indicating a reason (`理由` / `により` / `のため` / `reason` / `because` / `due to` / `since`) | GREEN (`waiver`) |
 | Neither | RED (`untracked`) |
 
 A marker alone is not sufficient for a waiver; it must be accompanied by a word indicating a reason (with a marker alone, something like "TODO: オーナー
@@ -61,7 +65,9 @@ If there is even one RED, the overall verdict is RED (`Follow-up required`).
 
 `require('SoloXP/scripts/audit-untracked-followups')` exports the following:
 
-- `KEYWORDS`: array of target expressions
+- `KEYWORDS`: array of Japanese target expressions
+- `EN_KEYWORD_RES`: array of regular expressions for English target expressions
+- `lineHasKeyword(line)`: determines whether a line contains a Japanese or English target expression
 - `findKeywordLines(text)`: extracts only the lines containing target expressions
 - `hasExternalIssueRef(line, selfIssueNumber)`: determines whether the line contains a `#<number>` reference different from `selfIssueNumber`
 - `hasRecordedWaiverReason(line)`: determines whether a waiver marker + reason word are on the same line

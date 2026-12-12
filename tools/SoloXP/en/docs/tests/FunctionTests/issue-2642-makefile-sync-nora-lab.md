@@ -25,8 +25,10 @@ Verify that it is synchronized as an actual copy, that exclusion targets such as
 | The original side is not changed | Normal system | Confirmation that synchronization is unidirectional |
 | Files deleted in the original are also deleted from the synchronization destination when re-executed | Normal system (deleted reflected) | `SoloXP/skills/xp_Sample` When re-executed after deletion, they also disappear from the synchronization destination |
 | Other synchronization targets remain even after re-execution | Normal system (regression prevention) | Deletion reflection does not affect files other than the target files |
+| Required gate scripts are bundled under `workflow/`, and the list file itself is not published | Normal case | Each file in `publish-workflow-files.txt` lands at the destination with the same relative structure (Codex review findings on Nora-lab PR #25/#26) |
+| Fails when a listed file is missing from the canonical repo | Error case | `make sync-nora-lab` does not report success with files left out |
 
 ## Coverage Summary
 
-- Verification of synchronization behavior by actually running `make sync-nora-lab`: 9 results
-- Total: 9 items
+- Verification of synchronization behavior by actually running `make sync-nora-lab`: 11 cases
+- Total: 11 cases

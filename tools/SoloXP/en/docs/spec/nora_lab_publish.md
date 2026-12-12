@@ -42,6 +42,7 @@ Synchronize the original (the entire `SoloXP/` + `workflow/skills/ProcessIssue` 
 | `.git` | Repository metadata |
 | `package-lock.json` | Local only |
 | `Makefile` | This Makefile itself |
+| `publish-workflow-files.txt` | The list file for "Bundling the required gate scripts" below. The listed files themselves are published, but the list is an operational file of the canonical repo, so it is not |
 | `tests` | `SoloXP/tests/` mostly depends on the relative path to the monorepo structure (`dotfiles/`, `.claude/hooks/pre-push.sh`, `SoloXP/Makefile` itself, etc.), and if you copy it to the single publication destination (`Nora-lab/tools/SoloXP/Ja`), the resolution destination of `REPO_ROOT` will be shifted and `ENOENT` (Nora-lab PR #20 Codex review pointed out, #2643). Since the test content can be referenced by the publishing side as a document in `docs/tests/{UnitTests,FunctionTests,E2ETests}/`, only the source is excluded without publishing it in an executable form |
 
 ### Additional synchronization of `workflow/skills/ProcessIssue` / `workflow/skills/ProcessCodexIssue`
@@ -49,6 +50,18 @@ Synchronize the original (the entire `SoloXP/` + `workflow/skills/ProcessIssue` 
 `ProcessIssue` serves as a triage for the entire workflow required to run the Solo XP framework, but since it is located outside of `SoloXP/` (`workflow/skills/`), it is additionally copied to `Nora-lab/tools/SoloXP/Ja/skills/ProcessIssue/` in addition to the copy of `SoloXP/` itself.
 
 `ProcessCodexIssue` is the skill that `ProcessIssue`'s Workflow 4 (Codex automated-review issues) delegates to, and it lives alongside `ProcessIssue` under `workflow/skills/`. Syncing `ProcessIssue` alone without also syncing `ProcessCodexIssue` would leave the published package delegating to a command that doesn't exist there (Codex review finding on #2917), so it is likewise additionally copied to `Nora-lab/tools/SoloXP/Ja/skills/ProcessCodexIssue/`.
+
+### Bundling the required gate scripts (`workflow/scripts` and `workflow/lib`)
+
+SoloXP's skills run the required gates and helper scripts, such as `node workflow/scripts/check-task-gates.js`, from the repository root.
+In the canonical repo these live outside `SoloXP/` (in `workflow/`), so publishing only `SoloXP/` left users of the public package
+unable to run the required gates, and implementation runs could not finish (Codex review findings on Nora-lab PR #25/#26).
+
+So the files listed in `SoloXP/publish-workflow-files.txt` are bundled into `Nora-lab/tools/SoloXP/Ja/workflow/` with the same
+relative structure. Users put them in `workflow/` at their repository root ([Installation manual](../manual/install.md)).
+If a listed file is missing from the canonical repo, `sync-nora-lab` fails. Whether the list is complete (every script the skills
+reference is included, relative `require`s stay within the list, and nothing depends on more than Node built-ins) is checked by
+`SoloXP/tests/unit/nora-lab-workflow-gates.unit.test.js`.
 
 ### Removal of test-related settings from `package.json`
 

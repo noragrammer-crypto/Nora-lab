@@ -57,11 +57,28 @@ function makeRestClient(repo, token) {
   return { get, getAll };
 }
 
+// リポジトリ名にはドットを含められる（例: owner/my.app）。末尾の .git だけを取り除く。
+function parseRepoFromUrl(url) {
+  const m = url.match(/github\.com[/:]([^/]+\/[^/]+?)(?:\.git)?\/?$/i) || url.match(/\/git\/([^/]+\/[^/]+?)(?:\.git)?\/?$/);
+  return m ? m[1] : null;
+}
+
 function resolveRepo(root) {
   const url = execFileSync('git', ['-C', root, 'remote', 'get-url', 'origin'], { encoding: 'utf8' }).trim();
-  const m = url.match(/github\.com[/:]([^/]+\/[^/.]+?)(?:\.git)?$/i) || url.match(/\/git\/([^/]+\/[^/.]+?)(?:\.git)?$/);
-  if (!m) throw new Error(`cannot resolve owner/repo from origin: ${url}`);
-  return m[1];
+  const repo = parseRepoFromUrl(url);
+  if (!repo) throw new Error(`cannot resolve owner/repo from origin: ${url}`);
+  return repo;
+}
+
+// 月次ファイルの作業時間セルを分に変換する。スクリプト自身が書く `N分` と、
+// xp_worklog の月次フォーマットが使う `XXm` / `Xh Ym` / `Xh` の両方を受け付ける。
+function parseDurationCell(cell) {
+  const c = String(cell || '').trim();
+  let m = c.match(/^(\d+)\s*分/);
+  if (m) return Number(m[1]);
+  m = c.match(/^(?:(\d+)\s*h)?\s*(?:(\d+)\s*m)?(?![a-z])/i);
+  if (m && (m[1] || m[2])) return Number(m[1] || 0) * 60 + Number(m[2] || 0);
+  return null;
 }
 
 function fetchPeriodMeta(client, from, to) {
@@ -330,8 +347,8 @@ function mergeMonthlyFile(existing, { epic, year, month, list }) {
   let minutes = 0;
   let withTokens = 0;
   for (const l of dataRows) {
-    const mm = (l.split(' | ')[4] || '').match(/^(\d+)分/);
-    if (mm) minutes += Number(mm[1]);
+    const d = parseDurationCell(l.split(' | ')[4]);
+    if (d != null) minutes += d;
     if (/total=/.test(l)) withTokens++;
   }
   const s = lines.indexOf('## サマリー');
@@ -425,7 +442,7 @@ function main(argv) {
 }
 
 module.exports = {
-  parseIssueMd, renderIssueMd, renderReport, mergeMonthlyFile, epicFromLabels, tokenCell, resolveRepo, main,
+  parseIssueMd, renderIssueMd, renderReport, mergeMonthlyFile, epicFromLabels, tokenCell, resolveRepo, parseRepoFromUrl, parseDurationCell, main,
 };
 
 if (require.main === module) {

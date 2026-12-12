@@ -110,8 +110,13 @@ The type is identified from the sub-issue title and `task_type:` in the body. In
 - **The working branch must be separate from the parent branch `feature/issue-{parent number}`**. Compare `git branch --show-current`
   with the parent branch name; if they match, cut a new working branch (`task/issue-<number>-<content>`) before implementing and
   **`git push -u` it** (#3626/#3621; the PR needs a head). Do not commit directly to the parent branch.
-- Working branch base check: **before** committing/pushing, `git log --oneline origin/feature/issue-{parent number}..HEAD` must be
-  empty. If not empty, recreate it with `git checkout -B <current branch> origin/feature/issue-{parent number}`.
+- Working branch base check: **before** committing/pushing, check `git log --oneline origin/feature/issue-{parent number}..HEAD`.
+  Commits in that output that also appear in `git log --oneline origin/feature/issue-{parent number}..origin/main` came in from main;
+  the rest are the task's own commits. If nothing came in from main, go straight to `git rebase origin/feature/issue-{parent number}`.
+  If main commits came in and the task has no commits of its own yet → recreate it with `git checkout -B <current branch> origin/feature/issue-{parent number}`.
+  If there are both main commits and the task's own commits (for example when resuming) → do not stop at `checkout -B` (it would drop your own commits).
+  Note the hashes of your own commits first, run `checkout -B`, then put them back with `git cherry-pick <noted hashes…>` (oldest first).
+  If you recreated a working branch that was already pushed, run `git push --force-with-lease`.
   Then `git rebase origin/feature/issue-{parent number}` (do not ask the user about the check or the recreation).
 - Mechanical guard: before starting implementation and before issuing the PR, run `node workflow/scripts/check-branch-guard.js --parent-branch=feature/issue-{parent number} [--pr-base=<base>]`;
   if exit 1 (working on the parent branch / PR base mismatch), do not commit or issue the PR, and correct it.

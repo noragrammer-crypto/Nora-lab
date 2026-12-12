@@ -16,6 +16,22 @@ cp -r /path/to/Nora-lab/tools/SoloXP/en <your-project>/SoloXP
 
 As long as the `skills/`, `WORKFLOW.md`, and `CLAUDE.md.template` set stays together, the location itself doesn't matter (it will work as long as you complete the skill registration described below).
 
+### Put the required gate scripts at the repository root
+
+The skills (`xp_Director`, `xp_Auditor`, `ProcessIssue`, and others) run the required gates and helper scripts from the repository root, as in
+`node workflow/scripts/check-task-gates.js`. The public package bundles these under `workflow/` (`workflow/scripts/` and `workflow/lib/`),
+so **copy them to `workflow/` at your repository root** (the destination is the repository root wherever you put SoloXP).
+
+```bash
+# Example: run this at the root of the repository you added SoloXP/ to
+mkdir -p workflow
+cp -r SoloXP/workflow/. workflow/
+```
+
+They use only Node.js built-in modules, so no `npm install` is needed. If you skip this, the required gates
+(the mechanical check of `[Auditor GREEN]` and `[Auditor doc OK]`) cannot run and implementation runs cannot finish.
+Redo this copy whenever you update SoloXP.
+
 ## 2. Register the skills with Claude Code
 
 Claude Code recognizes skills in two scopes. Use either one, or both.

@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "source_directory": "../Ja",
-  "source_revision": "2a460067ea79b6741494edd243f80a5866077876",
+  "source_revision": "a4ce603c3b0728d9cf5b128494507b19c7cd2efc",
   "policy": {
     "source_of_truth": "Ja",
     "translated_files": "Each text file has the same relative path under en.",
@@ -1125,6 +1125,11 @@
       "status": "translated"
     },
     {
+      "source": "../Ja/docs/tests/UnitTests/nora-lab-workflow-gates.md",
+      "target": "docs/tests/UnitTests/nora-lab-workflow-gates.md",
+      "status": "translated"
+    },
+    {
       "source": "../Ja/package.json",
       "target": "package.json",
       "status": "mirrored"
@@ -1323,6 +1328,101 @@
       "source": "../Ja/solo_xp_workflow_v3.drawio.txt",
       "target": "solo_xp_workflow_v3.drawio.txt",
       "status": "translated"
+    },
+    {
+      "source": "../Ja/workflow/lib/change-kind.js",
+      "target": "workflow/lib/change-kind.js",
+      "status": "mirrored"
+    },
+    {
+      "source": "../Ja/workflow/lib/check-allgreen.js",
+      "target": "workflow/lib/check-allgreen.js",
+      "status": "mirrored"
+    },
+    {
+      "source": "../Ja/workflow/lib/check-branch-guard.js",
+      "target": "workflow/lib/check-branch-guard.js",
+      "status": "mirrored"
+    },
+    {
+      "source": "../Ja/workflow/lib/check-spec-index.js",
+      "target": "workflow/lib/check-spec-index.js",
+      "status": "mirrored"
+    },
+    {
+      "source": "../Ja/workflow/lib/check-task-gates.js",
+      "target": "workflow/lib/check-task-gates.js",
+      "status": "mirrored"
+    },
+    {
+      "source": "../Ja/workflow/lib/check-test-doc-coverage.js",
+      "target": "workflow/lib/check-test-doc-coverage.js",
+      "status": "mirrored"
+    },
+    {
+      "source": "../Ja/workflow/lib/get-jst-timestamp.js",
+      "target": "workflow/lib/get-jst-timestamp.js",
+      "status": "mirrored"
+    },
+    {
+      "source": "../Ja/workflow/lib/get-token-usage.js",
+      "target": "workflow/lib/get-token-usage.js",
+      "status": "mirrored"
+    },
+    {
+      "source": "../Ja/workflow/lib/outcome-review.js",
+      "target": "workflow/lib/outcome-review.js",
+      "status": "mirrored"
+    },
+    {
+      "source": "../Ja/workflow/lib/process-issue-filter.js",
+      "target": "workflow/lib/process-issue-filter.js",
+      "status": "mirrored"
+    },
+    {
+      "source": "../Ja/workflow/lib/task-run-audit.js",
+      "target": "workflow/lib/task-run-audit.js",
+      "status": "mirrored"
+    },
+    {
+      "source": "../Ja/workflow/scripts/check-branch-guard.js",
+      "target": "workflow/scripts/check-branch-guard.js",
+      "status": "mirrored"
+    },
+    {
+      "source": "../Ja/workflow/scripts/check-outcome.js",
+      "target": "workflow/scripts/check-outcome.js",
+      "status": "mirrored"
+    },
+    {
+      "source": "../Ja/workflow/scripts/check-spec-index.js",
+      "target": "workflow/scripts/check-spec-index.js",
+      "status": "mirrored"
+    },
+    {
+      "source": "../Ja/workflow/scripts/check-task-gates.js",
+      "target": "workflow/scripts/check-task-gates.js",
+      "status": "mirrored"
+    },
+    {
+      "source": "../Ja/workflow/scripts/check-test-doc-coverage.js",
+      "target": "workflow/scripts/check-test-doc-coverage.js",
+      "status": "mirrored"
+    },
+    {
+      "source": "../Ja/workflow/scripts/classify-change.js",
+      "target": "workflow/scripts/classify-change.js",
+      "status": "mirrored"
+    },
+    {
+      "source": "../Ja/workflow/scripts/get-jst-timestamp.js",
+      "target": "workflow/scripts/get-jst-timestamp.js",
+      "status": "mirrored"
+    },
+    {
+      "source": "../Ja/workflow/scripts/get-token-usage.js",
+      "target": "workflow/scripts/get-token-usage.js",
+      "status": "mirrored"
     }
   ]
 }
