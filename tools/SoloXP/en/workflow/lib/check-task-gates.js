@@ -1,7 +1,7 @@
 'use strict';
 
 const { hasStandaloneMarkerLine, fetchIssueComments } = require('./check-allgreen');
-const { auditTaskRun, hasEvidenceAfterMarker } = require('./task-run-audit');
+const { auditTaskRun, hasEvidenceAfterMarker, VIOLATION_STATUSES } = require('./task-run-audit');
 
 /**
  * 実装ラン（xp_Director の単一タスク／サブTask処理）の必須ゲート機械チェックの純粋ロジック。
@@ -125,7 +125,7 @@ function checkAllStages({ comments, taskType = 'normal', implementer }) {
   const gates = audit.stages.map((s) => ({
     name: s.name,
     marker: s.marker,
-    passed: s.state !== 'missing' && s.state !== 'skipped-no-reason',
+    passed: !VIOLATION_STATUSES.includes(s.state),
   }));
   const result = { status: audit.status, gates, missing: audit.violations };
   if (audit.reason) {

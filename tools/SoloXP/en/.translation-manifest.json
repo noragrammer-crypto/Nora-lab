@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "source_directory": "../Ja",
-  "source_revision": "a4ce603c3b0728d9cf5b128494507b19c7cd2efc",
+  "source_revision": "eba92f57f86ce2c38dc16d31273430e9a3429d50",
   "policy": {
     "source_of_truth": "Ja",
     "translated_files": "Each text file has the same relative path under en.",
