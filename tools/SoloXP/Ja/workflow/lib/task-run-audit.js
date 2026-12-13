@@ -18,7 +18,11 @@ const STAGES = {
   auditorTest: { key: 'auditorTest', name: 'Auditor test', marker: '[Auditor GREEN]', skippable: false },
   documenter: { key: 'documenter', name: 'Documenter', marker: '[Documenter完了]', skippable: true },
   // 文書のみの変更（#7755）: 実行対象テストが存在しないため [Auditor GREEN] の代わりに理由付きN/Aを記録する
-  auditorTestNA: { key: 'auditorTestNA', name: 'Auditor test (N/A)', marker: '[Auditor test N/A]', skippable: false },
+  // requireEvidence: マーカー行の後に理由が無ければ違反（既定ゲート checkTaskGates と同じ基準。
+  // --require-all-stages を付けると要求が緩む逆転を防ぐ。Nora-lab PR #27/#28 Codexレビュー指摘）
+  auditorTestNA: {
+    key: 'auditorTestNA', name: 'Auditor test (N/A)', marker: '[Auditor test N/A]', skippable: false, requireEvidence: true,
+  },
   auditorDoc: { key: 'auditorDoc', name: 'Auditor doc', marker: '[Auditor doc OK]', skippable: false },
 };
 
@@ -43,6 +47,7 @@ const STATUS = {
   SKIPPED_WITH_REASON: 'skipped-with-reason',
   SKIPPED_NO_REASON: 'skipped-no-reason',
   MISSING: 'missing',
+  MARKED_NO_REASON: 'marked-no-reason',
 };
 
 const STATUS_LABEL = {
@@ -51,9 +56,10 @@ const STATUS_LABEL = {
   [STATUS.SKIPPED_WITH_REASON]: '⏭️ スキップ（理由あり）',
   [STATUS.SKIPPED_NO_REASON]: '❌ スキップ（理由なし）',
   [STATUS.MISSING]: '❌ 欠落',
+  [STATUS.MARKED_NO_REASON]: '❌ マーカーのみ（理由なし）',
 };
 
-const VIOLATION_STATUSES = [STATUS.SKIPPED_NO_REASON, STATUS.MISSING];
+const VIOLATION_STATUSES = [STATUS.SKIPPED_NO_REASON, STATUS.MISSING, STATUS.MARKED_NO_REASON];
 
 /**
  * タスク種別ごとの工程定義を返す。未知の種別は例外（誤指定で要求が緩むのを防ぐ）。
@@ -178,7 +184,8 @@ function auditTaskRun({ comments, taskType = 'normal', implementer } = {}) {
     const marked = bodies.filter((b) => hasStandaloneMarkerLine(b, stage.marker));
     if (marked.length > 0) {
       const withEvidence = marked.some((b) => hasEvidenceAfterMarker(b, stage.marker));
-      return { ...stage, state: withEvidence ? STATUS.OK : STATUS.OK_NO_EVIDENCE };
+      if (withEvidence) return { ...stage, state: STATUS.OK };
+      return { ...stage, state: stage.requireEvidence ? STATUS.MARKED_NO_REASON : STATUS.OK_NO_EVIDENCE };
     }
     // 必須ゲート（Auditor）は理由付きでも飛ばせない
     const skip = stage.skippable ? findSkipLine(bodies, stage) : null;
@@ -197,7 +204,7 @@ function auditTaskRun({ comments, taskType = 'normal', implementer } = {}) {
 
   const result = { status: violations.length > 0 ? 'fail' : 'pass', taskType, stages, violations, warnings };
   if (violations.length > 0) {
-    result.reason = `missing-stages: ${violations.join(', ')}（欠落・理由なしスキップ。工程を実行するか、スキップ理由を \`スキップ: <工程> — <理由>\` で記録する）`;
+    result.reason = `missing-stages: ${violations.join(', ')}（欠落・理由なしスキップ・理由必須マーカーの理由なし。工程を実行するか、スキップ理由を \`スキップ: <工程> — <理由>\` で記録する。\`[Auditor test N/A]\` は次の行に理由を書く）`;
   }
   return result;
 }
@@ -216,6 +223,7 @@ function renderAuditTable(result) {
 }
 
 module.exports = {
+  VIOLATION_STATUSES,
   STAGES,
   FLOWS,
   TASK_TYPES,
